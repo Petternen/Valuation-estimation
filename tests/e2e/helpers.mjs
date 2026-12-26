@@ -43,13 +43,14 @@ export async function closeContexts() { for (const c of openContexts) await c.cl
  * opts.storage: { nøkkel: verdi } legges i localStorage (med prefiks pg_) før første lasting.
  * opts.data: eget datasett i stedet for testdataene. opts.ekteData: bruk app/data/produkter.json.
  */
-export async function newPage(base, { viewport = { width: 1024, height: 768 }, device, storage, data, ekteData = false, path = '' } = {}) {
+export async function newPage(base, { viewport = { width: 1024, height: 768 }, device, storage, data, ekteData = false, path = '', signal } = {}) {
   const b = await getBrowser();
   const ctx = await b.newContext(device ? { ...device } : { viewport, hasTouch: true });
   openContexts.add(ctx);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|fontshare\.com/, r => r.abort());
   await ctx.route(/pji\.nu/, r => r.fulfill({ status: 200, contentType: 'image/png', body: BILDE }));
   if (!ekteData) await ctx.route(/\/data\/produkter\.json/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data || DATA) }));
+  if (signal) await ctx.addInitScript(s => { window.PRISGJETT_SIGNAL = s; }, signal);
   if (storage) {
     await ctx.addInitScript(s => {
       if (sessionStorage.getItem('__seeded')) return;

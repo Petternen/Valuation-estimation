@@ -31,6 +31,13 @@ def logg(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
+def meld_arsak(arsak):
+    """Forteller GitHub Actions hvorfor prisene ikke ble fornyet, så varselet kan si det rett ut."""
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"arsak={arsak}\n")
+
+
 def hent_kategori(slug, antall, forsok, pause):
     """Henter opptil `antall` gyldige varer fra én kategori."""
     try:
@@ -48,6 +55,8 @@ def hent_kategori(slug, antall, forsok, pause):
         except Exception as e:
             logg(f"  {slug}: {p['id']} feilet ({e})")
             res = None
+            if prisjakt.er_avvist():
+                return slug, []  # heller hele gårsdagens kategori enn noen få varer
         time.sleep(pause)
         if res:
             ut.append(prisjakt.ferdig(res, slug, p["navn"]))
@@ -139,7 +148,11 @@ def main():
          + (f" ({', '.join(beholdt)})" if beholdt else ""))
     if ferske < min(a.min_varer, a.per_kategori * len(slugs)):
         logg(f"For få ferske varer ({ferske}) – skriver ikke nytt datasett.")
+        meld_arsak("avvist" if prisjakt.er_avvist() else "for-faa")
         return 2
+
+    if len(beholdt) > len(slugs) / 2:
+        meld_arsak("avvist" if prisjakt.er_avvist() else "delvis")
 
     data = {
         "versjon": 1,

@@ -60,7 +60,7 @@
     gjest: false, redigerer: false,
   };
   const lagreP = () => { lager.sett('faste', P.faste); lager.sett('valgt', P.valgt); lager.sett('kategorier', P.kategorier); lager.sett('antall', P.antall); };
-  const lagreS = () => lager.sett('spill', S);
+  const lagreS = () => { lager.sett('spill', S); kringkast(); };
 
   // ---------- Data ----------
   async function lastData() {
@@ -95,6 +95,8 @@
   function rute() {
     if (!DATA) return;
     const h = location.hash.replace(/^#\/?/, '');
+    if (h.startsWith('bli-med')) return visBliMed(h.split('/')[1]);
+    if (G) forlatRom(false);
     if (h === 'spill' && S && !S.ferdig && S.runder.length) return visRunde();
     if (h === 'resultat' && S && S.runder.some(r => r.fasit)) {
       if (!S.ferdig && S.runder.length && !aktiv().fasit) { history.replaceState(null, '', '#/spill'); return visRunde(); }
@@ -137,7 +139,7 @@
     const generert = DATA.generert ? new Date(DATA.generert) : null;
     const dagerGammel = generert ? (Date.now() - generert) / 864e5 : 99;
     const pagaende = S && !S.ferdig && S.runder.length;
-    const kanStarte = P.valgt.length && valgteKat.size;
+    const kanStarte = (P.valgt.length || V?.spillere.length) && valgteKat.size;
 
     const spillerChips = [
       ...P.faste.map(n => `<button class="chip" data-act="velg-spiller" data-navn="${esc(n)}" aria-pressed="${erValgt(n)}">${esc(n)}</button>`),
@@ -166,8 +168,9 @@
         <button class="lenke" data-act="avslutt">Avslutt</button>
       </div>` : ''}
       <div class="venstre">
+        <section class="kort rom-kort" id="rom-kort" aria-labelledby="h-rom">${romKortHTML()}</section>
         <section class="kort" aria-labelledby="h-spillere">
-          <div class="kort-topp"><h2 id="h-spillere">Hvem spiller?</h2><small>${P.valgt.length} valgt</small></div>
+          <div class="kort-topp"><h2 id="h-spillere">${V ? 'Hvem spiller på denne skjermen?' : 'Hvem spiller?'}</h2><small>${P.valgt.length} valgt</small></div>
           ${spillerChips ? `<div class="chips spillere">${spillerChips}</div>` : `<p class="dempet">Skriv inn navnene på dem som skal spille. Faste spillere huskes på denne enheten.</p>`}
           <form class="rad" data-form="ny-spiller" autocomplete="off">
             <input class="felt" id="ny-spiller" maxlength="24" placeholder="${P.gjest ? 'Navn på gjest' : 'Nytt navn'}" aria-label="Navn på spiller" enterkeyhint="done" autocapitalize="words">
@@ -189,11 +192,11 @@
             </div></div>
         </section>
         <div class="startlinje">
-          <button class="knapp stor" data-act="start" ${kanStarte ? '' : 'disabled'}>${kanStarte ? 'Start spill' : P.valgt.length ? 'Velg en kategori' : 'Legg til en spiller'} <kbd>Enter</kbd></button>
+          <button class="knapp stor" data-act="start" ${kanStarte ? '' : 'disabled'}>${startTekst(kanStarte)} <kbd>Enter</kbd></button>
         </div>
         <div class="melding info${dagerGammel > 3 ? ' advarsel' : ''}">
           Priser fra <strong>Prisjakt.no</strong>${generert ? `, hentet ${datotid(generert)}` : ''}. ${NF.format(antallVarer)} varer i valgte kategorier.
-          ${dagerGammel > 3 ? `<br><strong>Prisene er ${Math.floor(dagerGammel)} dager gamle.</strong> Åpne appen med nett for å få nye.` : ''}
+          ${dagerGammel > 3 ? `<br><strong>Prisene er ${Math.floor(dagerGammel)} dager gamle.</strong> ${navigator.onLine === false ? 'Åpne appen med nett for å få nye.' : 'Prisjakt har ikke gitt oss nyere priser. Spillet virker som før, men prisene kan ha endret seg.'}` : ''}
         </div>
         ${installHint()}
       </div>
@@ -203,6 +206,7 @@
         ${grupper}
       </section>
     </div>`);
+    tegnQr();
   }
 
   function installHint() {
@@ -262,12 +266,13 @@
 
   function startSpill() {
     const kat = valgteKategorier();
-    if (!P.valgt.length) { toast('Legg til minst én spiller'); $('#ny-spiller')?.focus(); return; }
+    const fjerne = V ? V.spillere.map(v => ({ navn: v.navn, fast: v.fast, fjern: true })) : [];
+    if (!P.valgt.length && !fjerne.length) { toast('Legg til minst én spiller'); $('#ny-spiller')?.focus(); return; }
     if (!kat.length) { toast('Velg minst én kategori'); return; }
     S = {
       id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       start: new Date().toISOString(),
-      spillere: P.valgt.map(v => ({ navn: v.navn, fast: v.fast })),
+      spillere: [...P.valgt.map(v => ({ navn: v.navn, fast: v.fast })), ...fjerne], rom: V?.kode,
       kategorier: kat, runder: [], ferdig: false,
       antall: Math.max(1, Math.min(P.antall, kat.reduce((n, k) => n + (PER_KAT[k] || []).length, 0))),
     };
@@ -284,7 +289,9 @@
   }
 
   const aktiv = () => S.runder[S.runder.length - 1];
-  const tur = r => S.spillere.find(s => !r.gjett.some(g => lik(g.navn, s.navn)));
+  const mangler = r => S.spillere.filter(s => !s.borte && !r.gjett.some(g => lik(g.navn, s.navn)));
+  const tur = r => mangler(r).find(s => !s.fjern);     // neste som gjetter på denne skjermen
+  const erFjern = navn => S.spillere.some(s => s.fjern && lik(s.navn, navn));
 
   /** Rangerer gjetningene. Alle med minst avvik vinner runden (som på PC). */
   function beregn(r) {
@@ -298,10 +305,10 @@
     return l;
   }
 
-  const rundeMerke = () => {
-    const nr = S.runder.length;
-    return `<span class="runde-merke">Runde ${nr}<span class="dempet"> av ${Math.max(S.antall, nr)}</span></span>`;
-  };
+  /** Runden slik denne enheten ser den. Gjester i et rom får den tilsendt fra verten. */
+  const minRunde = () => ({ nr: S.runder.length, antall: S.antall, spillere: S.spillere });
+  const rundeMerke = ({ nr, antall } = minRunde()) =>
+    `<span class="runde-merke">Runde ${nr}<span class="dempet"> av ${Math.max(antall, nr)}</span></span>`;
 
   function leveringstid(d) {
     if (!d || typeof d !== 'object') return '';
@@ -333,8 +340,13 @@
   const produktHode = p => `<div class="produkt-hode"><h1>${esc(p.navn)}</h1><p class="dempet">${esc(KATNAVN[p.kategori])}</p></div>`;
 
   function visRunde() {
-    const r = aktiv(), p = r.prod;
+    const r = aktiv();
     if (r.fasit) return visFasit(r);
+    visGjetting(r.prod, rundeMerke());
+    tegnPanel(false);
+  }
+
+  function visGjetting(p, merke) {
     vis(`<div class="runde">
       <div class="venstre">${galleriHTML(p.bilder || [], p.navn)}</div>
       <div class="hoyre">
@@ -342,46 +354,72 @@
         ${vilkarHTML(p)}
         <section class="kort gjettepanel klebrig" id="panel" aria-live="polite"></section>
       </div>
-    </div>`, rundeMerke());
-    tegnPanel(false);
+    </div>`, merke);
   }
 
-  function tegnPanel(fokus = true) {
-    const r = aktiv(), neste = tur(r), panel = $('#panel');
-    if (!panel) return;
-    const flere = S.spillere.length > 1;
-    const chips = S.spillere.map(s => {
-      const ja = r.gjett.some(g => lik(g.navn, s.navn));
-      const na = neste && lik(neste.navn, s.navn);
-      return `<span class="${ja ? 'ja' : na ? 'na' : ''}">${ja ? '✓ ' : ''}${esc(s.navn)}</span>`;
-    }).join('');
-    if (neste) {
-      panel.innerHTML = `
-        <div class="tur"><div class="tur-navn"><span>${esc(neste.navn)}</span>, hva er prisen?</div>
-          ${flere ? `<div class="tur-teller">${r.gjett.length + 1} av ${S.spillere.length}</div>` : ''}</div>
-        <form class="gjett-skjema" data-form="gjett" autocomplete="off">
+  const levertHTML = (spillere, harGjettet, na) => `<div class="levert">${spillere.map(s => {
+    const ja = harGjettet(s.navn);
+    return `<span class="${ja ? 'ja' : na && lik(na, s.navn) ? 'na' : ''}">${ja ? '✓ ' : ''}${esc(s.navn)}</span>`;
+  }).join('')}</div>`;
+
+  const gjettSkjema = navn => `<form class="gjett-skjema" data-form="gjett" autocomplete="off">
           <div class="kr-felt">
             <input id="gjett-inp" class="${P.vis ? '' : 'skjult'}" inputmode="decimal" enterkeyhint="send" placeholder="0" autocomplete="off" autocorrect="off" spellcheck="false"
-              aria-label="Gjett for ${esc(neste.navn)}: totalpris i kroner" aria-describedby="gjett-hjelp">
+              aria-label="Gjett for ${esc(navn)}: totalpris i kroner" aria-describedby="gjett-hjelp">
             <span class="kr">kr</span>
             <button type="button" class="oye" data-act="vis-tall" aria-pressed="${P.vis}" aria-label="${P.vis ? 'Skjul tallene' : 'Vis tallene'}">${P.vis ? IKON.oye : IKON.lukketOye}</button>
           </div>
           <button class="knapp">Lås inn</button>
         </form>
-        <p class="feil" id="gjett-feil" role="alert" hidden></p>
+        <p class="feil" id="gjett-feil" role="alert" hidden></p>`;
+
+  const AUTO_FASIT = 2500;
+  let fasitTimer;
+  function tegnPanel(fokus = true) {
+    const r = aktiv(), neste = tur(r), panel = $('#panel');
+    clearTimeout(fasitTimer);
+    if (!panel || r.fasit) return;
+    const flere = S.spillere.length > 1, lokale = S.spillere.filter(s => !s.fjern), venter = mangler(r);
+    const levert = flere ? levertHTML(S.spillere.filter(s => !s.borte), n => r.gjett.some(g => lik(g.navn, n)), neste?.navn) : '';
+    const angre = r.gjett.some(g => !erFjern(g.navn)) ? `<button class="lenke" data-act="angre">Angre forrige gjetning</button>` : '';
+    if (neste) {
+      const nr = lokale.findIndex(s => s === neste) + 1;
+      panel.innerHTML = `
+        <div class="tur"><div class="tur-navn"><span>${esc(neste.navn)}</span>, hva er prisen?</div>
+          ${lokale.length > 1 ? `<div class="tur-teller">${nr} av ${lokale.length}</div>` : ''}</div>
+        ${gjettSkjema(neste.navn)}
         <p class="dempet liten" id="gjett-hjelp">Totalpris: vare + frakt, inkl. mva.${flere ? ' Ikke la de andre se skjermen.' : ''}</p>
-        ${flere ? `<div class="levert">${chips}</div>` : ''}
-        ${r.gjett.length ? `<button class="lenke" data-act="angre">Angre forrige gjetning</button>` : ''}`;
+        ${levert}${angre}`;
       // På mobil åpner fokus tastaturet – gjør det bare når en spiller nettopp har låst inn, eller på store skjermer
       if (fokus || bred()) $('#gjett-inp').focus({ preventScroll: !fokus });
+    } else if (venter.length) {
+      panel.innerHTML = `
+        <div class="tur"><div class="tur-navn">Venter på ${esc(venter.map(s => s.navn).join(', '))} …</div></div>
+        ${levert}
+        <button class="lenke" data-act="uten-dem">Vis prisen uten å vente</button>${angre}`;
     } else {
+      const auto = S.spillere.some(s => s.fjern && !s.borte);
       panel.innerHTML = `
         <div class="tur"><div class="tur-navn">Alle har gjettet</div></div>
-        ${flere ? `<div class="levert">${chips}</div>` : ''}
-        <button class="knapp gull stor" data-act="fasit" id="hoved">Vis riktig pris <kbd>Enter</kbd></button>
-        <button class="lenke" data-act="angre">Angre forrige gjetning</button>`;
+        ${levert}
+        <button class="knapp gull stor${auto ? ' teller-ned' : ''}" data-act="fasit" id="hoved">Vis riktig pris <kbd>Enter</kbd></button>
+        ${angre}`;
       $('#hoved').focus({ preventScroll: true });
+      // Med flere telefoner vises prisen av seg selv. «Angre» stopper nedtellingen.
+      if (auto) fasitTimer = setTimeout(() => { if (S && !aktiv().fasit && $('#panel')) visFasitNa(); }, AUTO_FASIT);
     }
+  }
+
+  /** En telefon har gjettet, kommet til eller falt fra. Den som skriver på denne skjermen, mister ikke tallet sitt. */
+  function oppdaterPanel() {
+    if (!$('#panel') || !S || aktiv()?.fasit) return;
+    const r = aktiv(), neste = tur(r), levert = $('#panel .levert');
+    if (neste && $('#gjett-inp') && levert) {
+      levert.outerHTML = levertHTML(S.spillere.filter(s => !s.borte), n => r.gjett.some(g => lik(g.navn, n)), neste.navn);
+    } else if (neste && $('#gjett-inp')) {
+      const v = $('#gjett-inp').value, fokus = document.activeElement === $('#gjett-inp');
+      tegnPanel(false); $('#gjett-inp').value = v; if (fokus) $('#gjett-inp').focus();
+    } else tegnPanel(false);
   }
 
   function gjett(verdi) {
@@ -393,6 +431,7 @@
       $('#gjett-inp').focus();
       return;
     }
+    if (G) return sendGjett(tall);
     const r = aktiv(), neste = tur(r);
     if (!neste) return;
     r.gjett.push({ navn: neste.navn, tall });
@@ -401,13 +440,13 @@
     tegnPanel(true);
   }
 
-  function visFasit(r) {
-    const p = r.prod, t = p.tilbud || {}, nr = S.runder.length;
+  function visFasit(r, m = minRunde()) {
+    const p = r.prod, t = p.tilbud || {}, { nr, antall, spillere } = m;
     const liste = beregn(r);
     const vinnere = liste.filter(g => g.vinner);
-    const siste = nr >= S.antall || !flereVarer();
+    const siste = nr >= antall || (!m.gjest && !flereVarer());
     const overskrift = !vinnere.length ? 'Ingen gjetninger'
-      : S.spillere.length === 1 ? (Math.round(liste[0].abs) === 0 ? 'Helt riktig' : `${pst(liste[0].pst)} unna`)
+      : spillere.length === 1 ? (Math.round(liste[0].abs) === 0 ? 'Helt riktig' : `${pst(liste[0].pst)} unna`)
       : vinnere.length > 1 ? `Delt seier: ${esc(vinnere.map(v => v.navn).join(' og '))}` : `${esc(vinnere[0].navn)} vinner runden`;
     vis(`<div class="runde fasitvisning">
       <div class="venstre">${galleriHTML(p.bilder || [], p.navn)}${bred() ? vilkarHTML(p) : ''}</div>
@@ -431,24 +470,29 @@
           ${/^https?:\/\//i.test(t.url || '') ? `<a class="lenke" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Tilbudet hos ${esc(t.butikk || 'butikken')} ↗</a>` : ''}
           ${p.prisjakt_url ? `<a class="lenke" href="${esc(p.prisjakt_url)}" target="_blank" rel="noopener noreferrer">Se på Prisjakt ↗</a>` : ''}
         </div>
-        <div class="handlinger${siste ? ' to' : ''}">
-          ${siste
+        <div class="handlinger${siste && !m.gjest ? ' to' : ''}">
+          ${m.gjest ? '<p class="melding beskjed">Verten starter neste runde.</p>' : siste
             ? `${flereVarer() ? '<button class="knapp hvit" data-act="en-til">+ Én runde til</button>' : '<p class="dempet liten tomt-for-varer">Ingen flere varer i de valgte kategoriene.</p>'}
                <button class="knapp" data-act="ferdig" id="hoved">Se resultat <kbd>Enter</kbd></button>`
             : `<button class="knapp stor" data-act="neste" id="hoved">Neste runde <kbd>Enter</kbd></button>`}
         </div>
       </div>
-    </div>`, rundeMerke());
+    </div>`, rundeMerke(m));
     $('#hoved')?.focus({ preventScroll: true });
   }
 
   function visFasitNa() {
     const r = aktiv();
-    if (tur(r)) return;
+    clearTimeout(fasitTimer);
+    if (r.fasit || mangler(r).length) return;
     r.fasit = true;
     $('#toast').classList.remove('vis');
     lagreS(); lagreHistorikk();
     visRunde();
+    feirFasit(r);
+  }
+
+  function feirFasit(r) {
     scrollTo({ top: 0, behavior: 'auto' });
     tellOpp($('.fasit .pris'));
     if (beregn(r).some(g => g.pst < 5)) setTimeout(() => window.fx?.konfetti(90), 350);
@@ -518,10 +562,10 @@
       .sort((a, b) => b.spillseire - a.spillseire || b.rundeseire - a.rundeseire || a.snitt - b.snitt);
   }
 
-  function visResultat() {
-    const spill = { spillere: S.spillere, runder: S.runder.filter(r => r.fasit).map(r => ({ gjett: beregn(r), prod: r.prod })) };
+  function visResultat({ spillere, runder, gjest } = S) {
+    const spill = { spillere, runder: runder.filter(r => r.fasit).map(r => ({ gjett: beregn(r), prod: r.prod })) };
     const { per, vinnere } = spillSammendrag(spill);
-    const solo = S.spillere.length < 2;
+    const solo = spillere.length < 2;
     const overskrift = solo ? `${esc(per[0]?.navn || '')}: ${per[0] ? pst(per[0].snitt) : ''} unna i snitt`
       : vinnere.length > 1 ? `Uavgjort: ${esc(vinnere.map(v => v.navn).join(' og '))}`
       : vinnere.length ? `${esc(vinnere[0].navn)} vinner` : 'Ingen vinner denne gangen';
@@ -540,11 +584,12 @@
       <section class="kort"><h2>Rundene</h2>
         <ul class="historikk">${spill.runder.map((r, i) => rundeLinje({ navn: r.prod.navn, bilde: (r.prod.bilder || [])[0], totalpris: r.prod.totalpris, butikk: r.prod.tilbud?.butikk, gjett: r.gjett }, i)).join('')}</ul>
       </section>
-      <div class="handlinger${flereVarer() ? ' to' : ''}">
+      ${gjest ? `<p class="melding beskjed">Bli på siden. Neste spill dukker opp her når verten starter.</p>
+      <button class="lenke" data-act="forlat-rom">Forlat rommet</button>` : `<div class="handlinger${flereVarer() ? ' to' : ''}">
         ${flereVarer() ? '<button class="knapp hvit" data-act="en-til">+ Én runde til</button>' : ''}
         <button class="knapp" data-act="spill-igjen" id="hoved">Spill igjen <kbd>Enter</kbd></button>
       </div>
-      <button class="lenke" data-act="til-oppsett">Endre spillere eller kategorier</button>
+      <button class="lenke" data-act="til-oppsett">Endre spillere eller kategorier</button>`}
     </div>`, '<span class="runde-merke">Resultat</span>');
     $('#hoved')?.focus({ preventScroll: true });
     if (!solo && vinnere.length) setTimeout(() => window.fx?.konfetti(90), 250);
@@ -591,6 +636,281 @@
       <p class="dempet liten fotnote">Resultatene lagres på denne enheten.<span class="tastatur-hint"> <kbd>Esc</kbd> tilbake</span></p>
     </div>`);
   }
+
+  // ---------- Rom: flere telefoner samtidig ----------
+  // Verten (V) eier spillet S. Gjestene (G) viser det verten sender, og sender tilbake sin gjetning.
+  let V = null;   // { kode, spillere: [{id, navn, fast, conn}], status, linje }
+  let G = null;   // { kode, navn, linje, tilstand, status, sendt }
+  const MAKS_FJERNE = 20;
+  const okt = {
+    hent(k) { try { return JSON.parse(sessionStorage.getItem('pg_' + k)); } catch { return null; } },
+    sett(k, v) { try { v == null ? sessionStorage.removeItem('pg_' + k) : sessionStorage.setItem('pg_' + k, JSON.stringify(v)); } catch { /* ignorer */ } },
+  };
+  const romUrl = () => `${location.origin}${location.pathname}#/bli-med/${V.kode}`;
+
+  // --- Verten ---
+  function aapneRom(kode = window.rom.nyKode(), spillere = []) {
+    if (V) return;
+    V = { kode, spillere, status: 'kobler', linje: null };
+    const lagre = () => okt.sett('vert', { kode: V.kode, spillere: V.spillere.map(({ id, navn, fast }) => ({ id, navn, fast })) });
+    V.lagre = lagre; lagre();
+    V.linje = window.rom.vert(kode, {
+      status: st => { if (V) { V.status = st; tegnRomKort(); } },
+      opptatt: () => {
+        // Etter omlasting kan koden være opptatt av oss selv noen sekunder. Et nytt rom bytter bare kode.
+        if (!V || spillere.length || V.spillere.length || okt.hent('gjenaapnet')) return;
+        lukkRom(true); aapneRom();
+      },
+      melding: fraGjest,
+      lukket: c => {
+        const s = V?.spillere.find(x => x.conn === c);
+        if (s) { s.conn = null; tegnRomKort(); }
+      },
+    });
+    window.rom.vaken(true);
+    if (DATA && $('.oppsett')) behold(visOppsett);
+  }
+
+  function gjenaapneRom() {
+    const v = okt.hent('vert');
+    okt.sett('gjenaapnet', v ? 1 : null);
+    if (v?.kode) aapneRom(v.kode, (v.spillere || []).map(s => ({ ...s, conn: null })));
+  }
+
+  function lukkRom(stille) {
+    if (!V) return;
+    V.linje.stopp(); V = null;
+    okt.sett('vert', null); okt.sett('gjenaapnet', null);
+    window.rom.vaken(false);
+    if (S && !S.ferdig) { S.spillere.forEach(s => { if (s.fjern) s.borte = true; }); lagreS(); }
+    if (!stille && $('.oppsett')) behold(visOppsett);
+  }
+
+  /** Tar en tilkoblet spiller med i det pågående spillet, eller vekker en som var falt fra. */
+  function taMed(v) {
+    const s = S.spillere.find(x => lik(x.navn, v.navn));
+    if (s) { if (s.fjern) s.borte = false; }
+    else S.spillere.push({ navn: v.navn, fast: v.fast, fjern: true });
+  }
+  const spillerIRom = () => S && S.rom === V?.kode;
+
+  function fraGjest(conn, m) {
+    if (!V) return;
+    if (m.t === 'hei') return slippInn(conn, String(m.id || '').slice(0, 40), rensNavn(String(m.navn || '')));
+    const v = V.spillere.find(x => x.conn === conn);
+    if (!v) return;
+    if (m.t === 'gjett' && spillerIRom() && !S.ferdig) {
+      const r = aktiv(), tall = Number(m.tall);
+      const venter = !r.fasit && m.runde === S.runder.length && mangler(r).some(s => s.fjern && lik(s.navn, v.navn));
+      if (venter && tall > 0 && tall <= 10000000) { r.gjett.push({ navn: v.navn, tall }); lagreS(); oppdaterPanel(); }
+      else sendTil(v);
+    }
+    if (m.t === 'ha-det') fjernFjern(v);
+  }
+
+  function slippInn(conn, id, navn) {
+    const nei = tekst => V.linje.kast(conn, { t: 'nei', tekst });
+    if (!navn || !id) return nei('Skriv inn et navn.');
+    let v = V.spillere.find(x => x.id === id);
+    const opptatt = P.valgt.some(x => lik(x.navn, navn)) || (spillerIRom() && !S.ferdig && S.spillere.some(s => !s.fjern && lik(s.navn, navn)))
+      || V.spillere.some(x => x !== v && lik(x.navn, navn) && x.conn);
+    if (opptatt) return nei(`«${navn}» er allerede med. Velg et annet navn.`);
+    if (v && !lik(v.navn, navn)) { fjernFjern(v); v = null; }
+    v ||= V.spillere.find(x => lik(x.navn, navn));            // samme spiller på ny telefon
+    if (!v) {
+      if (V.spillere.length >= MAKS_FJERNE) return nei('Rommet er fullt.');
+      v = { navn, fast: P.faste.some(f => lik(f, navn)) };
+      V.spillere.push(v); toast(`${navn} er med`);
+    }
+    v.id = id; v.conn = conn; V.lagre();
+    if (spillerIRom() && !S.ferdig) { taMed(v); lagreS(); oppdaterPanel(); } else kringkast();
+    tegnRomKort();
+  }
+
+  function fjernFjern(v) {
+    V.spillere = V.spillere.filter(x => x !== v); V.lagre();
+    if (spillerIRom() && !S.ferdig) {
+      const s = S.spillere.find(x => x.fjern && lik(x.navn, v.navn));
+      if (s) s.borte = true;
+      lagreS(); oppdaterPanel();
+    } else kringkast();
+    tegnRomKort();
+  }
+
+  function kastUt(navn) {
+    const v = V?.spillere.find(x => lik(x.navn, navn));
+    if (!v) return;
+    if (v.conn) V.linje.kast(v.conn, { t: 'nei', tekst: 'Verten har fjernet deg fra rommet.' });
+    v.conn = null; fjernFjern(v);
+  }
+
+  /** Det gjestene får se. Prisen sendes ikke før fasiten vises. */
+  function tilstandFor(v) {
+    if (!spillerIRom() || !S.runder.length || !S.spillere.some(s => lik(s.navn, v.navn))) return { fase: 'lobby', spillere: [...P.valgt, ...V.spillere].map(s => ({ navn: s.navn })) };
+    const spillere = S.spillere.map(({ navn, fast, fjern, borte }) => ({ navn, fast, fjern: !!fjern, borte: !!borte }));
+    if (S.ferdig) return { fase: 'resultat', id: S.id + S.runder.length, spillere, runder: S.runder.filter(r => r.fasit).map(r => ({
+      fasit: true, gjett: r.gjett, prod: { navn: r.prod.navn, bilder: (r.prod.bilder || []).slice(0, 1), totalpris: r.prod.totalpris, tilbud: { butikk: r.prod.tilbud?.butikk } } })) };
+    const r = aktiv(), felles = { id: S.id + S.runder.length, nr: S.runder.length, antall: S.antall, spillere };
+    if (r.fasit) return { ...felles, fase: 'fasit', prod: r.prod, gjett: r.gjett };
+    const { pris, url, ...tilbud } = r.prod.tilbud || {}, { totalpris, prisjakt_url, ...prod } = r.prod;
+    return { ...felles, fase: 'gjett', prod: { ...prod, tilbud }, levert: r.gjett.map(g => g.navn) };
+  }
+  const sendTil = v => V.linje?.send(v.conn, { t: 'tilstand', navn: v.navn, ...tilstandFor(v) });
+  function kringkast() { V?.spillere.forEach(v => { if (v.conn) sendTil(v); }); }
+
+  function startTekst(kan) {
+    return kan ? 'Start spill' : P.valgt.length || V?.spillere.length ? 'Velg en kategori' : V ? 'Venter på spillere' : 'Legg til en spiller';
+  }
+
+  function romKortHTML() {
+    if (!V) return `<div class="kort-topp"><div><h2 id="h-rom">Flere telefoner?</h2><small>Alle gjetter samtidig på hver sin skjerm</small></div>
+        <button class="knapp hvit" data-act="aapne-rom">Åpne rom <kbd>R</kbd></button></div>
+      <button class="lenke" data-act="bli-med">Bli med i et rom <kbd>B</kbd></button>`;
+    const status = { kobler: 'Åpner rommet …', 'uten-nett': 'Får ikke kontakt med nettet. Prøver igjen …' }[V.status];
+    return `<div class="kort-topp"><h2 id="h-rom">Skann for å bli med</h2><button class="lenke" data-act="lukk-rom">Lukk rom</button></div>
+      <div class="rom-inn"><div class="rom-qr" id="rom-qr" role="img" aria-label="QR-kode til rommet"></div>
+        <div><div class="dempet liten">Romkode</div><div class="rom-kode">${esc(V.kode)}</div>
+          <button class="lenke" data-act="del-rom">Del lenke</button></div></div>
+      <div id="rom-spillere" aria-live="polite">${romSpillereHTML(status)}</div>`;
+  }
+  const romSpillereHTML = status => `${status ? `<p class="dempet">${status}</p>` : ''}
+    ${V.spillere.length ? `<div class="chips">${V.spillere.map(v => `<span class="chip" aria-pressed="${!!v.conn}">${esc(v.navn)}${v.conn ? '' : ' <span class="merke">frakoblet</span>'}
+      <button class="x" data-act="kast-ut" data-navn="${esc(v.navn)}" aria-label="Fjern ${esc(v.navn)}">${IKON.x}</button></span>`).join('')}</div>`
+    : status ? '' : '<p class="dempet">Venter på den første spilleren …</p>'}`;
+
+  function tegnRomKort() {
+    const el = $('#rom-spillere');
+    if (!el || !V) return;
+    el.innerHTML = romSpillereHTML({ kobler: 'Åpner rommet …', 'uten-nett': 'Får ikke kontakt med nettet. Prøver igjen …' }[V.status]);
+    const start = $('[data-act="start"]'), kan = (P.valgt.length || V.spillere.length) && valgteKategorier().length;
+    start.disabled = !kan; start.innerHTML = `${startTekst(kan)} <kbd>Enter</kbd>`;
+  }
+  async function tegnQr() {
+    if (!V || !$('#rom-qr')) return;
+    try { const svg = await window.rom.qr(romUrl()); if (V && $('#rom-qr')) $('#rom-qr').innerHTML = svg; } catch { /* koden står ved siden av */ }
+  }
+
+  // --- Gjesten ---
+  const minId = () => { let id = lager.hent('enhet', null); if (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); lager.sett('enhet', id); } return id; };
+
+  function visBliMed(kode) {
+    kode = window.rom.rensKode(kode);
+    if (V) { toast('Lukk ditt eget rom først'); gaa(''); return; }
+    if (G && (!kode || G.kode === kode)) return tegnGjest(true);
+    if (G) forlatRom(false);
+    const sist = okt.hent('gjest');
+    if (kode && sist?.kode === kode) return kobleTil(kode, sist.navn);     // siden ble lastet på nytt
+    visBliMedSkjema(kode);
+  }
+
+  function visBliMedSkjema(kode = '', feil = '') {
+    vis(`<div class="stabel trang">
+      <section class="kort"><div class="kort-topp"><h1>Bli med i spillet</h1></div>
+        <form data-form="bli-med" class="stabel" autocomplete="off">
+          <label><span class="dempet liten">Romkode</span><input class="felt rom-felt" id="rom-kode" maxlength="7" value="${esc(kode)}" autocapitalize="characters" spellcheck="false" enterkeyhint="next"></label>
+          <label><span class="dempet liten">Navnet ditt</span><input class="felt" id="rom-navn" maxlength="24" value="${esc(lager.hent('rom-navn', ''))}" autocapitalize="words" enterkeyhint="go"></label>
+          <p class="feil" id="rom-feil" role="alert" ${feil ? '' : 'hidden'}>${esc(feil)}</p>
+          <button class="knapp stor" id="hoved">Bli med <kbd>Enter</kbd></button>
+        </form></section>
+      <button class="lenke" data-act="til-oppsett">Til forsiden</button></div>`);
+    $(kode ? '#rom-navn' : '#rom-kode').focus();
+  }
+
+  function kobleTil(kode, navn) {
+    kode = window.rom.rensKode(kode); navn = rensNavn(navn || '');
+    if (kode.length !== 5 || !navn) {
+      const f = $('#rom-feil'); f.textContent = kode.length !== 5 ? 'Romkoden har fem tegn.' : 'Skriv inn navnet ditt.'; f.hidden = false;
+      $(kode.length !== 5 ? '#rom-kode' : '#rom-navn').focus(); return;
+    }
+    lager.sett('rom-navn', navn); okt.sett('gjest', { kode, navn });
+    history.replaceState(null, '', '#/bli-med/' + kode);
+    G = { kode, navn, tilstand: null, status: 'kobler', vist: '' };
+    G.linje = window.rom.gjest(kode, {
+      status: st => { if (G) { G.status = st; tegnGjestStatus(); } },
+      aapen: () => G?.linje.send({ t: 'hei', id: minId(), navn: G.navn }),
+      melding: m => {
+        if (!G) return;
+        if (m.t === 'nei' || m.t === 'slutt') {
+          const k = G.kode; forlatRom(false); okt.sett('gjest', null);
+          visBliMedSkjema(m.t === 'nei' ? k : '', m.t === 'nei' ? String(m.tekst || '') : 'Verten har lukket rommet.'); return;
+        }
+        if (m.t === 'tilstand') { G.status = 'inne'; G.tilstand = trygg(m); tegnGjest(); }
+      },
+    });
+    window.rom.vaken(true);
+    tegnGjest(true);
+  }
+
+  function forlatRom(farvel) {
+    if (!G) return;
+    if (farvel) { G.linje.send({ t: 'ha-det' }); okt.sett('gjest', null); }
+    G.linje.stopp(); G = null;
+    window.rom.vaken(false);
+  }
+
+  /** Alt fra verten kommer utenfra: bare kjente felt slippes gjennom, tall blir tall, og lenker og bilder må peke til Prisjakt. */
+  function trygg(m) {
+    const tall = v => Number(v) || 0, tekst = v => String(v ?? '').slice(0, 300), liste = v => Array.isArray(v) ? v : [];
+    const lenke = u => /^https:\/\/www\.prisjakt\.no\//.test(u) ? String(u) : '';
+    const prod = p => p && {
+      navn: tekst(p.navn), kategori: tekst(p.kategori), hentet: tekst(p.hentet), totalpris: tall(p.totalpris), prisjakt_url: lenke(p.prisjakt_url),
+      bilder: liste(p.bilder).filter(u => /^https:\/\/(media|cdn)\.pji\.nu\//.test(u)).slice(0, 30),
+      tilbud: { butikk: tekst(p.tilbud?.butikk), pris: tall(p.tilbud?.pris), frakt: tall(p.tilbud?.frakt), fraktmetode: tekst(p.tilbud?.fraktmetode), transportor: tekst(p.tilbud?.transportor),
+        tilbudsnavn: tekst(p.tilbud?.tilbudsnavn), butikkvurdering: tall(p.tilbud?.butikkvurdering), url: lenke(p.tilbud?.url),
+        leveringsdager: p.tilbud?.leveringsdager ? { min: tall(p.tilbud.leveringsdager.min), max: tall(p.tilbud.leveringsdager.max) } : null },
+    };
+    const gjett = l => liste(l).map(g => ({ navn: tekst(g?.navn), tall: tall(g?.tall) }));
+    return {
+      fase: tekst(m.fase), id: tekst(m.id), navn: tekst(m.navn), nr: tall(m.nr), antall: tall(m.antall), prod: prod(m.prod), gjett: gjett(m.gjett), levert: liste(m.levert).map(tekst),
+      spillere: liste(m.spillere).map(s => ({ navn: tekst(s?.navn), fast: !!s?.fast, fjern: !!s?.fjern, borte: !!s?.borte })),
+      runder: liste(m.runder).map(r => ({ fasit: true, prod: prod(r?.prod) || prod({}), gjett: gjett(r?.gjett) })),
+    };
+  }
+
+  function sendGjett(tall) {
+    G.linje.send({ t: 'gjett', runde: G.tilstand.nr, tall });
+    if (G.status !== 'inne') toast('Ikke tilkoblet. Prøv igjen om litt.');
+  }
+
+  function tegnGjest(tving) {
+    if (!G) return;
+    const t = G.tilstand, harGjettet = t?.levert.some(n => lik(n, t.navn));
+    const na = t ? `${t.fase}|${t.id}|${harGjettet}` : 'kobler';
+    const nytt = na !== G.vist, forrige = G.vist; G.vist = na;
+    if (nytt || tving || !t || t.fase === 'lobby') {
+      if (!t || t.fase === 'lobby') {
+        vis(`<div class="stabel trang"><section class="kort seier">${IKON.merke.replace('merke-stor', 'merke-stor rom-merke')}
+          <h1>${t ? `Du er med, ${esc(t.navn)}` : 'Kobler til …'}</h1><p>${t ? 'Venter på at verten starter spillet.' : `Rom ${esc(G.kode)}`}</p>
+          ${t ? `<div class="rom-venter">${levertHTML(t.spillere, () => true)}</div>` : ''}</section>
+          <button class="lenke" data-act="forlat-rom">Forlat rommet</button></div>`, `<span class="runde-merke">Rom ${esc(G.kode)}</span>`);
+      } else if (t.fase === 'gjett') {
+        const skrevet = !nytt && $('#gjett-inp')?.value;
+        if (nytt && forrige === `gjett|${t.id}|false`) { /* samme vare, bare panelet endres */ } else { visGjetting(t.prod, rundeMerke(t)); if (nytt) scrollTo(0, 0); }
+        $('#panel').innerHTML = harGjettet ? `<div class="tur"><div class="tur-navn">Låst inn</div></div><p class="dempet panel-tekst">Prisen vises når alle har gjettet.</p><div class="levert"></div>`
+          : `<div class="tur"><div class="tur-navn"><span>${esc(t.navn)}</span>, hva er prisen?</div></div>${gjettSkjema(t.navn)}
+            <p class="dempet liten" id="gjett-hjelp">Totalpris: vare + frakt, inkl. mva.</p><div class="levert"></div>`;
+        if (skrevet) $('#gjett-inp').value = skrevet;
+        if (!harGjettet && bred()) $('#gjett-inp').focus({ preventScroll: true });
+      } else if (t.fase === 'fasit') {
+        const r = { prod: t.prod, gjett: t.gjett, fasit: true };
+        visFasit(r, { ...t, fasit: true, gjest: true });
+        if (nytt && forrige !== 'kobler') feirFasit(r);
+      } else if (t.fase === 'resultat') { visResultat({ ...t, gjest: true }); if (nytt) scrollTo(0, 0); }
+    }
+    if (t?.fase === 'gjett') $('#panel .levert').outerHTML = levertHTML(t.spillere.filter(s => !s.borte), n => t.levert.some(x => lik(x, n)));
+    tegnGjestStatus();
+  }
+
+  function tegnGjestStatus() {
+    $('#rom-status')?.remove();
+    const tekst = { brutt: 'Mistet kontakten med verten. Kobler til igjen …', 'finnes-ikke': 'Finner ikke rommet. Sjekk koden, eller be verten åpne det igjen. Prøver på nytt …', 'uten-nett': 'Ingen nettforbindelse. Prøver igjen …' }[G?.status];
+    if (tekst) $('#skjerm').insertAdjacentHTML('afterbegin', `<div class="melding advarsel" id="rom-status" role="status">${tekst}</div>`);
+  }
+
+  addEventListener('pagehide', () => { V?.linje.slipp(); G?.linje.slipp(); });
+  const vekkRom = () => { if (document.visibilityState === 'visible') { V?.linje.vekk(); G?.linje.vekk(); } };
+  addEventListener('pageshow', e => { if (e.persisted) vekkRom(); });
+  document.addEventListener('visibilitychange', vekkRom);
 
   // ---------- Galleri ----------
   // media.pji.nu leverer bildet i den størrelsen vi ber om (aldri større enn originalen),
@@ -684,15 +1004,37 @@
       P.kategorier = alle ? [] : alleKategorier(); lagreP(); behold(visOppsett);
     },
     start: () => startSpill(),
-    fortsett: () => gaa('spill'),
-    avslutt: () => { if (S?.runder.some(r => r.fasit)) lagreHistorikk(); S = null; lager.fjern('spill'); behold(visOppsett); toast('Spillet er avsluttet'); },
+    fortsett: () => { if (V) { S.rom = V.kode; V.spillere.forEach(taMed); lagreS(); } gaa('spill'); },
+    avslutt: () => { if (S?.runder.some(r => r.fasit)) lagreHistorikk(); S = null; lager.fjern('spill'); kringkast(); behold(visOppsett); toast('Spillet er avsluttet'); },
     'vis-tall': el => {
       P.vis = !P.vis; lager.sett('vis-tall', P.vis);
       const inp = $('#gjett-inp'); inp.classList.toggle('skjult', !P.vis); tilpassTall(inp);
       el.setAttribute('aria-pressed', P.vis); el.setAttribute('aria-label', P.vis ? 'Skjul tallene' : 'Vis tallene');
       el.innerHTML = P.vis ? IKON.oye : IKON.lukketOye; inp.focus();
     },
-    angre: () => { aktiv().gjett.pop(); lagreS(); tegnPanel(true); },
+    angre: () => {
+      const g = aktiv().gjett, i = g.findLastIndex(x => !erFjern(x.navn));
+      if (i >= 0) g.splice(i, 1);
+      lagreS(); tegnPanel(true);
+    },
+    'uten-dem': () => {
+      // De som ikke er tilkoblet lenger, ventes det heller ikke på i neste runde
+      const vekk = mangler(aktiv());
+      vekk.forEach(s => { s.borte = true; });
+      visFasitNa();
+      vekk.forEach(s => { s.borte = !V?.spillere.some(v => v.conn && lik(v.navn, s.navn)); });
+      lagreS();
+    },
+    'aapne-rom': () => aapneRom(),
+    'lukk-rom': () => lukkRom(),
+    'del-rom': async () => {
+      const url = romUrl();
+      try { if (navigator.share) await navigator.share({ title: 'Prisgjett', text: `Bli med i rom ${V.kode}`, url }); else { await navigator.clipboard.writeText(url); toast('Lenken er kopiert'); } }
+      catch (e) { if (e.name !== 'AbortError') toast(url); }
+    },
+    'kast-ut': el => kastUt(el.dataset.navn),
+    'bli-med': () => gaa('bli-med'),
+    'forlat-rom': () => { forlatRom(true); gaa(''); },
     fasit: () => visFasitNa(),
     neste: () => {
       if (nyRunde()) { visRunde(); scrollTo(0, 0); return; }
@@ -707,7 +1049,7 @@
       scrollTo(0, 0);
     },
     ferdig: () => { S.ferdig = true; lagreS(); lagreHistorikk(); gaa('resultat'); },
-    'spill-igjen': () => { P.valgt = S.spillere.map(s => ({ ...s })); lagreP(); startSpill(); },
+    'spill-igjen': () => { P.valgt = S.spillere.filter(s => !s.fjern).map(({ navn, fast }) => ({ navn, fast })); lagreP(); startSpill(); },
     'til-oppsett': () => gaa(''),
     fane: el => { history.replaceState(null, '', '#/statistikk' + (el.dataset.fane === 'historikk' ? '/historikk' : '')); visStatistikk(el.dataset.fane); },
     bilde: el => el.closest('[data-galleri]')._bla(+el.dataset.d),
@@ -745,6 +1087,7 @@
     const f = e.target.dataset.form;
     if (f === 'gjett') gjett($('#gjett-inp').value);
     if (f === 'ny-spiller') leggTilSpiller($('#ny-spiller').value);
+    if (f === 'bli-med') kobleTil($('#rom-kode').value, $('#rom-navn').value);
   });
 
   document.addEventListener('change', e => {
@@ -810,6 +1153,8 @@
     if (/^[0-9]$/.test(e.key)) { $('#gjett-inp')?.focus(); return; }         // begynn å skrive tallet direkte
     if (e.key === 'n' || e.key === 'N') { $('#ny-spiller')?.focus(); e.preventDefault(); return; }
     if (e.key === 'f' || e.key === 'F') { $('[data-act="fortsett"]')?.click(); return; }
+    if (e.key === 'r' || e.key === 'R') { $('[data-act="aapne-rom"]')?.click(); return; }
+    if (e.key === 'b' || e.key === 'B') { $('[data-act="bli-med"]')?.click(); return; }
     if (e.key === 't' || e.key === 'T') { gaa('statistikk'); return; }
     if (e.key === 'u' || e.key === 'U') { visTemavelger(); e.preventDefault(); return; }
     if (e.key === 'Escape') {
@@ -839,5 +1184,6 @@
   // Krok for automatiske tester
   window.__prisgjett = { get S() { return S; }, get P() { return P; }, get DATA() { return DATA; }, tallFra, beregn, spillSammendrag };
 
+  gjenaapneRom();
   lastData();
 })();

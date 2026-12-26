@@ -59,8 +59,8 @@
   [data-tema="hylle"] :is(.chip, .knapp.hvit):hover { background: var(--y-flate); }
   [data-tema="hylle"] :is(.stepper button, .pil, .forstorr):hover { background: var(--y-linje); }
 }
-[data-tema="hylle"] .chip[aria-pressed]::before { content: "+"; width: .8em; text-align: center; }
-[data-tema="hylle"] .chip[aria-pressed="true"]::before { content: "✓"; }
+[data-tema="hylle"] button.chip[aria-pressed="false"]::before { content: "+"; width: .8em; text-align: center; }
+[data-tema="hylle"] .chip[aria-pressed="true"]::before { width: .8em; text-align: center; content: "✓"; }
 [data-tema="hylle"] .chip :is(.merke, .x) { background: var(--y-flate); border-radius: 4px; }
 [data-tema="hylle"] .chip.alle { box-shadow: none; text-decoration: underline; text-underline-offset: 3px; padding-left: 0; }
 [data-tema="hylle"] .chip.slett { color: var(--y-rod); }
@@ -91,6 +91,9 @@
 [data-tema="hylle"] .rangering li:not(.vinner) :is(.navn, .gjett) { font-weight: 500; }
 [data-tema="hylle"] .rangering .stolpe { height: 4px; background: var(--y-flate); }
 [data-tema="hylle"] :is(.rangering .stolpe, .rangering .stolpe i) { border-radius: 0; }
+[data-tema="hylle"] .stabel.trang > .kort:first-child { border-top: 0; padding-top: 0; }
+[data-tema="hylle"] .rom-merke { margin-left: 0; }
+[data-tema="hylle"] .rom-venter { justify-content: start; }
 [data-tema="hylle"] .seier { text-align: left; padding: 0 0 8px; }
 [data-tema="hylle"] .faner button { background: none; color: var(--y-graa); border-radius: 0; font-weight: 600; }
 [data-tema="hylle"] .faner button[aria-selected="true"] { color: var(--y-svart); }

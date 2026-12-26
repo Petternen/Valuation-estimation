@@ -35,6 +35,15 @@ test('temavelgeren: velg, husk etter omlasting, og tilbake til standard', async 
   assert.deepEqual(page.errors, []);
 });
 
+test('Hylleetikett: valgte brikker har hake, andre har pluss', async () => {
+  const page = await newPage(base);
+  await leggTil(page, 'Kari');
+  const tegn = () => page.$eval('[data-act=velg-spiller]', e => getComputedStyle(e, '::before').content);
+  assert.equal(await tegn(), '"✓"');
+  await page.click('[data-act=velg-spiller]');
+  assert.equal(await tegn(), '"+"');
+});
+
 test('temavelgeren med tastatur: U åpner, piltaster bytter med en gang, Esc lukker', async () => {
   const page = await newPage(base);
   await page.keyboard.press('u');
