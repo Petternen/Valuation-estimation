@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="nb">
+<html lang="nb" data-tema="hylle">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prisgjett</title>
 <meta name="description" content="Gjett prisen på ekte varer fra norske nettbutikker. Nærmest vinner.">
-<meta name="theme-color" content="#8f72ff">
+<meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Prisgjett">
@@ -15,7 +15,6 @@
 <link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="temaer.js"></script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="temaer.css">
@@ -57,32 +56,21 @@
 
 <dialog class="temavelger" id="temavelger" aria-labelledby="tema-tittel">
   <div class="temavelger-innhold">
-    <div class="kort-topp" style="margin:0">
+    <div class="kort-topp">
       <h2 id="tema-tittel">Utseende</h2>
       <button class="ikonknapp" data-act="lukk-tema" aria-label="Lukk (Esc)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="temaliste" id="temaliste" role="radiogroup" aria-labelledby="tema-tittel"></div>
-    <p class="liten dempet" style="margin:0">Temaene Carnival, Hum, Ultraviolet, Riso og Squeeze er fra Hallmark (MIT-lisens). Valget huskes på denne enheten.<span class="tastatur-hint" style="display:inline"> <kbd>←</kbd> <kbd>→</kbd> bytter tema, <kbd>Esc</kbd> lukker.</span></p>
+    <p class="liten dempet">Temaene Carnival, Hum, Ultraviolet, Riso og Squeeze er fra Hallmark (MIT-lisens). Valget huskes på denne enheten.<span class="tastatur-hint"> <kbd>←</kbd> <kbd>→</kbd> bytter tema, <kbd>Esc</kbd> lukker.</span></p>
   </div>
 </dialog>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="merke-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9b7bff"/><stop offset=".6" stop-color="#e58bd8"/><stop offset="1" stop-color="#ffc77a"/>
-    </linearGradient>
-    <radialGradient id="merke-lapp" cx=".4" cy=".35" r=".8">
-      <stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#ffb800"/>
-    </radialGradient>
-  </defs>
+<svg class="symboler" aria-hidden="true">
   <symbol id="ikon-merke" viewBox="0 0 64 64">
-    <rect width="64" height="64" rx="16" fill="url(#merke-bg)"/>
-    <path d="M14 18a4 4 0 0 1 4-4h14.3a4 4 0 0 1 2.8 1.2l15.7 15.7a4 4 0 0 1 0 5.6L36.5 50.8a4 4 0 0 1-5.6 0L15.2 35.1A4 4 0 0 1 14 32.3z"
-          fill="url(#merke-lapp)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="22.5" cy="22.5" r="3.4" fill="#fff" stroke="#e59e00" stroke-width="1.5"/>
-    <text x="34" y="40.5" text-anchor="middle" font-family="Baloo 2, Arial Rounded MT Bold, Arial, sans-serif" font-weight="800" font-size="17" fill="#6b3d00" transform="rotate(45 34 35)">kr?</text>
+    <rect width="64" height="64" rx="7" fill="#ffe200"/>
+    <path d="M9.6 45.5V18.5H15V33.1L19.8 25.9H25.7L20.3 33.5L25.9 45.5H20L16.6 38.3L15 40.4V45.5ZM27.8 45.5V25.9H32.4L32.7 28.6H32.9Q33.2 27.6 33.8 26.9Q34.3 26.2 35 25.8Q35.7 25.4 36.5 25.4Q36.9 25.4 37.3 25.5Q37.7 25.6 38 25.7V31H36.2Q35.4 31 34.8 31.3Q34.2 31.6 33.9 32.3Q33.5 32.9 33.4 33.8Q33.2 34.7 33.2 35.9V45.5ZM44.7 37.3V35.3Q44.7 34.4 45 33.7Q45.3 32.9 45.7 32.3Q46.2 31.7 46.7 31.1Q47.2 30.5 47.7 29.8Q48.1 29.2 48.4 28.4Q48.7 27.7 48.7 26.7Q48.7 26.1 48.6 25.5Q48.5 24.9 48.2 24.6Q48 24.2 47.6 24Q47.2 23.8 46.7 23.8Q46 23.8 45.6 24.1Q45.1 24.4 44.9 25Q44.7 25.5 44.6 26.2Q44.5 26.8 44.5 27.5Q44.5 27.8 44.5 28.1Q44.5 28.3 44.5 28.6H39.3Q39.3 28.3 39.3 28Q39.2 27.6 39.2 27.2Q39.2 25.9 39.5 24.8Q39.8 23.6 40.5 22.6Q41.1 21.7 42 21Q43 20.3 44.2 19.9Q45.5 19.5 47.1 19.5Q48.4 19.5 49.6 19.8Q50.8 20.1 51.6 20.8Q52.5 21.4 53.2 22.2Q53.8 23.1 54.1 24.1Q54.4 25.1 54.4 26.3Q54.4 27.8 54 29Q53.7 30.1 53.1 30.9Q52.5 31.8 51.8 32.4Q51.2 33.1 50.6 33.7Q50 34.3 49.7 34.9Q49.3 35.5 49.3 36.2V37.3ZM44.5 45.5V39.6H49.6V45.5Z" fill="#141414"/>
   </symbol>
 </svg>
 

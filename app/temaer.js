@@ -2,7 +2,10 @@
 'use strict';
 window.TEMAER = (() => {
   const LISTE = [
-    { id: 'stjerne', navn: 'Stjernehimmel', beskr: 'Standard: lilla himmel og runde 3D-knapper', farge: '#8f72ff', fonter: [] },
+    { id: 'hylle', navn: 'Hylleetikett', beskr: 'Standard: hvitt, svart og butikkens gule prislapp', farge: '#ffffff',
+      fonter: ['https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap'] },
+    { id: 'stjerne', navn: 'Stjernehimmel', beskr: 'Lilla himmel og runde 3D-knapper', farge: '#8f72ff',
+      fonter: ['https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap'] },
     { id: 'carnival', navn: 'Carnival', beskr: 'Plakat i sennep og okseblod, hard blekkskygge', farge: '#ffddca',
       fonter: ['https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Golos+Text:wght@400;500;700&display=swap'] },
     { id: 'hum', navn: 'Hum', beskr: 'Kremgult papir med korn og kartongknapper', farge: '#f7f5ec',
@@ -16,7 +19,7 @@ window.TEMAER = (() => {
       fonter: ['https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800&family=Manrope:wght@500;700;800&display=swap'] },
   ];
   const finn = id => LISTE.find(t => t.id === id) || LISTE[0];
-  const hent = () => { try { return finn(JSON.parse(localStorage.getItem('pg_tema'))).id; } catch { return 'stjerne'; } };
+  const hent = () => { try { return finn(JSON.parse(localStorage.getItem('pg_tema'))).id; } catch { return LISTE[0].id; } };
   function lastFonter(t) {
     for (const u of t.fonter) {
       if ([...document.querySelectorAll('link[data-tema-font]')].some(l => l.href === u)) continue;
@@ -26,8 +29,8 @@ window.TEMAER = (() => {
     }
   }
   function bruk(id, lagre) {
-    const t = finn(id), html = document.documentElement;
-    if (t.id === 'stjerne') delete html.dataset.tema; else html.dataset.tema = t.id;
+    const t = finn(id);
+    document.documentElement.dataset.tema = t.id;
     lastFonter(t);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.farge);
     if (lagre) { try { localStorage.setItem('pg_tema', JSON.stringify(t.id)); } catch { /* privat modus */ } }

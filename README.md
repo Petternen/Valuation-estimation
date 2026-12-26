@@ -1,10 +1,10 @@
-# 🏷️ Prisgjett – mobil og nettbrett
+# Prisgjett – mobil og nettbrett
 
 Gjett prisen på ekte varer fra norske nettbutikker. Nærmest totalpris vinner runden.
 Mobil- og nettbrettversjon av Prisgjett-appen på PC, med samme regler og prisvilkår.
-Utseendet bygger på Stjerneskolen (`claude-code-x`). Appen er en ren web-app (PWA): ingen bygging, den virker offline og kan installeres på telefon og nettbrett.
+Appen er en ren web-app (PWA): ingen bygging, den virker offline og kan installeres på telefon og nettbrett.
 
-**Appen:** https://petternen.github.io/Claude-code-xi/ (når GitHub Pages er slått på, se under)
+**Appen:** https://petternen.github.io/Valuation-estimation/ (når GitHub Pages er slått på, se under)
 
 ## Installer på telefon eller nettbrett
 - **iPhone / iPad:** åpne lenken i Safari → **Del** → **Legg til på Hjem-skjerm**.
@@ -28,7 +28,8 @@ Trykk på paletten øverst (eller `U`) for å bytte utseende. Valget huskes på 
 
 | Tema | Stil |
 |---|---|
-| **Stjernehimmel** (standard) | Lilla himmel, runde 3D-knapper (fra Stjerneskolen) |
+| **Hylleetikett** (standard) | Hvit flate, svart trykk og gul prislapp (Archivo). Gult brukes bare på gjettefeltet, fasiten og logoen |
+| **Stjernehimmel** | Lilla himmel, runde 3D-knapper (fra Stjerneskolen) |
 | **Carnival** | Skjermtrykt plakat: Big Shoulders-versaler, sennep og okseblod, hard blekkskygge |
 | **Hum** | Kremgult papir med korn, avrundet Chillax, kartongknapper som trykkes ned |
 | **Ultraviolet** | Lavendel og én fiolett, Outfit i små bokstaver, piller |

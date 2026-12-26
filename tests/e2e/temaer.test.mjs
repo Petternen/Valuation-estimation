@@ -1,4 +1,4 @@
-// Temaer fra Hallmark: velgeren, at valget huskes, og at hvert tema er lesbart (kontrast) og uten sidelengs scroll.
+// Temaer: velgeren, at valget huskes, og at hvert tema er lesbart (kontrast) og uten sidelengs scroll.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, closeBrowser, closeContexts, newPage, leggTil, gjettAlle, noHScroll, inView, rolig, devices } from './helpers.mjs';
@@ -8,16 +8,16 @@ before(async () => { srv = await startServer(); base = srv.url; });
 afterEach(closeContexts);
 after(async () => { await closeBrowser(); srv.server.close(); });
 
-const TEMAER = ['carnival', 'hum', 'ultraviolet', 'riso', 'squeeze'];
-const tema = page => page.evaluate(() => document.documentElement.dataset.tema || 'stjerne');
+const TEMAER = ['hylle', 'carnival', 'hum', 'ultraviolet', 'riso', 'squeeze'];
+const tema = page => page.evaluate(() => document.documentElement.dataset.tema);
 
 test('temavelgeren: velg, husk etter omlasting, og tilbake til standard', async () => {
   const page = await newPage(base);
-  assert.equal(await tema(page), 'stjerne');
+  assert.equal(await tema(page), 'hylle');
   await page.click('[data-act=tema]');
   await page.waitForSelector('#temavelger[open]');
-  assert.equal(await page.locator('.temavalg').count(), 6);
-  assert.equal(await page.getAttribute('.temavalg[data-id=stjerne]', 'aria-checked'), 'true');
+  assert.equal(await page.locator('.temavalg').count(), 7);
+  assert.equal(await page.getAttribute('.temavalg[data-id=hylle]', 'aria-checked'), 'true');
   await page.click('.temavalg[data-id=squeeze]');
   assert.equal(await page.isVisible('#temavelger'), false, 'lukkes etter valg');
   assert.equal(await tema(page), 'squeeze');
@@ -30,8 +30,8 @@ test('temavelgeren: velg, husk etter omlasting, og tilbake til standard', async 
     const c = getComputedStyle(d).color; d.remove(); return c;
   }));
   await page.click('[data-act=tema]');
-  await page.click('.temavalg[data-id=stjerne]');
-  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-tema')), false);
+  await page.click('.temavalg[data-id=hylle]');
+  assert.equal(await tema(page), 'hylle');
   assert.deepEqual(page.errors, []);
 });
 
@@ -40,9 +40,9 @@ test('temavelgeren med tastatur: U åpner, piltaster bytter med en gang, Esc luk
   await page.keyboard.press('u');
   await page.waitForSelector('#temavelger[open]');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await tema(page), 'carnival');
+  assert.equal(await tema(page), 'stjerne');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await tema(page), 'hum');
+  assert.equal(await tema(page), 'carnival');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
@@ -92,7 +92,7 @@ for (const t of TEMAER) {
     await page.click('[data-act=start]');
     await page.waitForSelector('#gjett-inp');
     await page.fill('#gjett-inp', '1234');
-    await sjekk(['.produkt-hode h1', '.tur-navn', '.vilkar dt', '.vilkar dd', '#gjett-inp', '.gjett-skjema .knapp', '#gjett-hjelp', '.levert span.na', '.tur-teller', '.kategori-merke']);
+    await sjekk(['.produkt-hode h1', '.tur-navn', '.vilkar dt', '.vilkar dd', '#gjett-inp', '.gjett-skjema .knapp', '#gjett-hjelp', '.levert span.na', '.tur-teller', '.produkt-hode p']);
     assert.ok(await noHScroll(page), 'gjetting');
     await page.fill('#gjett-inp', '');
     await gjettAlle(page, 1000, 2000, 3000);
