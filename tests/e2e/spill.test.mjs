@@ -208,6 +208,17 @@ test('data fra datasettet settes inn trygt: escapes, og bare http(s)-lenker', as
   assert.equal(await page.evaluate(() => window.__xss ?? null), null);
 });
 
+test('fraktmetoden vises på norsk, ikke som kode fra Prisjakt', async () => {
+  const data = structuredClone(DATA);
+  for (const p of data.produkter) p.tilbud.fraktmetode = 'InStorePickup';
+  const page = await newPage(base, { data });
+  await leggTil(page, 'Kari');
+  await page.click('[data-act=start]');
+  const vilkar = await page.textContent('.vilkar');
+  assert.match(vilkar, /hent i butikk/);
+  assert.doesNotMatch(vilkar, /InStorePickup/);
+});
+
 test('fast spiller huskes, gjest kan ikke ta en fast spillers navn', async () => {
   const page = await newPage(base);
   await leggTil(page, 'Kari', 'gjest:kari');

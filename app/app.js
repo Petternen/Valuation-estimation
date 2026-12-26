@@ -309,11 +309,14 @@
     return a === b ? `${a} ${a === '1' ? 'dag' : 'dager'}` : `${a}–${b} dager`;
   }
 
+  // Prisjakt oppgir fraktmetoden som engelske koder
+  const FRAKTMETODE = { ServicePoint: 'hentested', InStorePickup: 'hent i butikk', Home: 'hjemlevering', Mailbox: 'postkassen', PackageLocker: 'pakkeboks' };
+
   /** Samme vilkår som PC-versjonen viser før man gjetter. */
   function vilkarHTML(p) {
     const t = p.tilbud || {};
     const frakt = t.frakt > 0 ? `Inkludert i prisen (${kr(t.frakt)} lagt til varens pris)` : 'Fri frakt, ingen fraktkostnad lagt til';
-    const fraktDetaljer = [t.fraktmetode, t.transportor].filter(Boolean).map(esc).join(' · ');
+    const fraktDetaljer = [FRAKTMETODE[t.fraktmetode] || t.fraktmetode, t.transportor].filter(Boolean).map(esc).join(' · ');
     const lev = leveringstid(t.leveringsdager);
     const rader = [
       ['Butikk', `<strong>${esc(t.butikk || 'Ukjent')}</strong>${t.butikkvurdering ? ` <span class="stjerner">★ ${NF1.format(t.butikkvurdering)}</span>` : ''}<br><span class="dempet liten">Bestilles via nettsiden deres, funnet på Prisjakt</span>`],
@@ -385,7 +388,7 @@
     const tall = tallFra(verdi);
     const feil = $('#gjett-feil');
     if (!(tall > 0) || tall > 10000000) {
-      feil.textContent = 'Skriv inn et gyldig beløp over 0.'; feil.hidden = false;
+      feil.textContent = 'Skriv inn et gyldig beløp over 0'; feil.hidden = false;
       const f = $('.kr-felt'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
       $('#gjett-inp').focus();
       return;
@@ -404,8 +407,8 @@
     const vinnere = liste.filter(g => g.vinner);
     const siste = nr >= S.antall || !flereVarer();
     const overskrift = !vinnere.length ? 'Ingen gjetninger'
-      : S.spillere.length === 1 ? (Math.round(liste[0].abs) === 0 ? 'Helt riktig!' : `${pst(liste[0].pst)} unna`)
-      : vinnere.length > 1 ? `Delt seier: ${esc(vinnere.map(v => v.navn).join(' og '))}` : `${esc(vinnere[0].navn)} vinner runden!`;
+      : S.spillere.length === 1 ? (Math.round(liste[0].abs) === 0 ? 'Helt riktig' : `${pst(liste[0].pst)} unna`)
+      : vinnere.length > 1 ? `Delt seier: ${esc(vinnere.map(v => v.navn).join(' og '))}` : `${esc(vinnere[0].navn)} vinner runden`;
     vis(`<div class="runde fasitvisning">
       <div class="venstre">${galleriHTML(p.bilder || [], p.navn)}${bred() ? vilkarHTML(p) : ''}</div>
       <div class="hoyre">
@@ -420,7 +423,7 @@
           <ol class="rangering">${liste.map(g => `<li class="${g.vinner ? 'vinner' : ''}">
             <span class="plass">${g.plass}</span><span class="navn">${esc(g.navn)}</span><span class="gjett tall">${kr(g.tall)}</span>
             <span class="avvik"><span class="stolpe"><i style="width:${Math.max(4, 100 - Math.min(g.pst, 100))}%"></i></span>
-              <span class="tall">${Math.round(g.abs) === 0 ? 'Helt riktig!' : `${g.avvik < 0 ? '−' : '+'}${kr(g.abs)} · ${pst(g.pst)}`}</span></span>
+              <span class="tall">${Math.round(g.abs) === 0 ? 'Helt riktig' : `${g.avvik < 0 ? '−' : '+'}${kr(g.abs)} · ${pst(g.pst)}`}</span></span>
           </li>`).join('')}</ol>
         </section>
         ${bred() ? '' : vilkarHTML(p)}
@@ -521,7 +524,7 @@
     const solo = S.spillere.length < 2;
     const overskrift = solo ? `${esc(per[0]?.navn || '')}: ${per[0] ? pst(per[0].snitt) : ''} unna i snitt`
       : vinnere.length > 1 ? `Uavgjort: ${esc(vinnere.map(v => v.navn).join(' og '))}`
-      : vinnere.length ? `${esc(vinnere[0].navn)} vinner!` : 'Ingen vinner denne gangen';
+      : vinnere.length ? `${esc(vinnere[0].navn)} vinner` : 'Ingen vinner denne gangen';
     vis(`<div class="stabel smal">
       <section class="kort seier">
         <h1>${overskrift}</h1>

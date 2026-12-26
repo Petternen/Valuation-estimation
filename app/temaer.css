@@ -13,11 +13,11 @@
   --card: #fff; --soft: var(--y-flate); --line: var(--y-linje); --hvit: #fff;
   --kant: var(--y-linje); --kant-hvit: var(--y-linje);
   --font-display: "Archivo", "Arial Narrow", Arial, sans-serif; --font-body: "Archivo", Arial, sans-serif;
-  --hode-vekt: 700; --hode-case: none; --hode-sporing: -0.01em; --hode-skygge: none; --side-tittel-skygge: none;
+  --tung: 600; --halvfet: 500; --hode-vekt: 600; --hode-case: none; --hode-sporing: 0; --hode-skygge: none; --side-tittel-skygge: none;
   --bakgrunn: #fff; --sky: #fff;
   --radius: 4px; --knapp-radius: 4px; --chip-radius: 4px; --felt-radius: 4px; --pill: 4px;
   --shadow: none; --kort-kant: none;
-  --knapp-skygge: none; --knapp-trykk: none; --knapp-trykk-flytt: none; --hvit-skygge: inset 0 0 0 1.5px var(--y-svart);
+  --knapp-skygge: none; --knapp-trykk: none; --knapp-trykk-flytt: scale(.98); --hvit-skygge: inset 0 0 0 1.5px var(--y-svart);
   --myk-skygge: none; --myk-trykk: none;
   --chip-skygge: inset 0 0 0 1px var(--y-linje); --chip-valgt-skygge: inset 0 0 0 1.5px var(--y-svart);
   --slett-bg: #fff; --slett-skygge: inset 0 0 0 1.5px var(--y-rod);
@@ -31,16 +31,16 @@
   --gull-knapp: var(--y-svart); --gull-tekst: #fff; --gull-skygge: none;
   --stolpe: #8d9296; --stolpe-vinner: var(--y-svart);
   --toast-bg: var(--y-svart); --toast-tekst: #fff; --fane-skygge: inset 0 -3px 0 var(--y-svart);
-  --fokus-farge: #0a58ca;
+  --fokus-farge: var(--y-svart);
 }
 /* Ingen kort: seksjonene skilles med en strek, slik hyllekanten deler hyllene */
-[data-tema="hylle"] .topp { background: #fff; border-bottom: 2px solid var(--y-svart); padding-bottom: 6px; }
+[data-tema="hylle"] .topp { background: #fff; border-bottom: 2px solid var(--y-svart); padding-bottom: 8px; }
 [data-tema="hylle"] .hud { max-width: 1148px; padding: 0; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-tema="hylle"] main { padding-top: 16px; }
 [data-tema="hylle"] .produkt-hode { padding: 0; }
 [data-tema="hylle"] .startlinje { background: #fff; }
-[data-tema="hylle"] .tema-prov-pris { background: var(--y-gul); border-radius: 2px; }
-[data-tema="hylle"] .kort:not(.gjettepanel, .fasit, .seier, .laster *) { padding: 14px 0 6px; border-top: 2px solid var(--y-svart); border-radius: 0; }
+[data-tema="hylle"] .tema-prov-pris { background: var(--y-gul); border-radius: 4px; }
+[data-tema="hylle"] .kort:not(.gjettepanel, .fasit, .seier, .laster *) { padding: 16px 0 8px; border-top: 2px solid var(--y-svart); border-radius: 0; }
 [data-tema="hylle"] .tabell-ramme { margin: 0; padding: 0; }
 [data-tema="hylle"] :is(.kategorigruppe, .vilkar div, .historikk > li, .h-runde) { border-top-width: 1px; }
 [data-tema="hylle"] :is(th, td) { border-bottom-width: 1px; }
@@ -49,33 +49,38 @@
 [data-tema="hylle"] :is(.gjettepanel, .fasit) { background: var(--y-gul); }
 [data-tema="hylle"] .ikonknapp { background: transparent; }
 [data-tema="hylle"] .ikonknapp:hover { background: var(--y-flate); }
-[data-tema="hylle"] .knapp { font-weight: 700; margin-bottom: 0; }
+[data-tema="hylle"] .knapp { margin-bottom: 0; }
 [data-tema="hylle"] .knapp:hover:not(.hvit) { background: #333; }
 [data-tema="hylle"] .felt, [data-tema="hylle"] .kr-felt input { border-width: 2px; }
 /* Valgt vises med hake og ikke bare farge. Nesten alt er valgt til vanlig, så valgt er lyst og ikke svart. */
 [data-tema="hylle"] .chip { background: #fff; color: var(--y-graa); font-weight: 500; }
 [data-tema="hylle"] .chip[aria-pressed="true"] { background: #fff; color: var(--y-svart); box-shadow: var(--chip-valgt-skygge); }
+@media (hover: hover) {
+  [data-tema="hylle"] :is(.chip, .knapp.hvit):hover { background: var(--y-flate); }
+  [data-tema="hylle"] :is(.stepper button, .pil, .forstorr):hover { background: var(--y-linje); }
+}
 [data-tema="hylle"] .chip[aria-pressed]::before { content: "+"; width: .8em; text-align: center; }
 [data-tema="hylle"] .chip[aria-pressed="true"]::before { content: "✓"; }
-[data-tema="hylle"] .chip :is(.merke, .x) { background: var(--y-flate); border-radius: 3px; }
+[data-tema="hylle"] .chip :is(.merke, .x) { background: var(--y-flate); border-radius: 4px; }
 [data-tema="hylle"] .chip.alle { box-shadow: none; text-decoration: underline; text-underline-offset: 3px; padding-left: 0; }
 [data-tema="hylle"] .chip.slett { color: var(--y-rod); }
 [data-tema="hylle"] .velkommen { text-align: left; padding: 0; }
-[data-tema="hylle"] .velkommen h1 { font-size: clamp(2.6rem, 9vw, 4.2rem); font-weight: 800; font-stretch: 75%; line-height: .95; }
-[data-tema="hylle"] :is(.velkommen p, .fasit .oppstilling, .vilkar dt, .vilkar dd, .kort-topp small, .bryter, .lenke, .h-runde p, .historikk .h-meta, .rangering .avvik, .melding, .tom, .seier p) { font-weight: 500; }
+[data-tema="hylle"] .velkommen h1 { font-size: clamp(2.6rem, 9vw, 4.2rem); font-stretch: 75%; line-height: 1; letter-spacing: -.02em; }
+[data-tema="hylle"] :is(strong, b) { font-weight: 600; }
+[data-tema="hylle"] :is(.vilkar dt, .vilkar dd, .melding, .h-runde p, .historikk .h-meta) { font-weight: 400; }
 [data-tema="hylle"] .kategorigruppe summary .teller { background: none; padding: 0; font-weight: 500; }
 [data-tema="hylle"] .melding { padding: 0; }
-[data-tema="hylle"] .melding.advarsel { padding: 10px 12px; box-shadow: none; border-left: 0; }
+[data-tema="hylle"] .melding.advarsel { padding: 12px; box-shadow: none; }
 [data-tema="hylle"] .fortsett { box-shadow: none; }
-[data-tema="hylle"] .kort.fortsett { padding: 14px; border-top: 0; border-radius: 4px; }
+[data-tema="hylle"] .kort.fortsett { padding: 16px; border-top: 0; border-radius: 4px; }
 [data-tema="hylle"] :is(.tur-teller, .bildeteller) { background: none; padding: 0; color: var(--y-svart); }
 [data-tema="hylle"] .gjettepanel :is(.dempet, .lenke) { color: var(--y-svart); }
 [data-tema="hylle"] .levert span { background: rgba(255, 255, 255, .6); color: var(--y-svart); font-weight: 500; border-radius: 4px; }
 [data-tema="hylle"] .levert span.na { background: var(--y-svart); color: #fff; box-shadow: none; }
-/* Fasiten er selve prislappen: smal, tung skrift og venstrestilt */
-[data-tema="hylle"] .fasit { text-align: left; padding: 16px 18px; }
-[data-tema="hylle"] .fasit .etikett { font-weight: 600; }
-[data-tema="hylle"] .fasit .pris { display: block; padding: 0; margin: 4px 0 8px; font-size: clamp(4rem, 2.6rem + 7vw, 6.5rem); font-stretch: 75%; line-height: .95; letter-spacing: -.02em; }
+/* Fasiten er selve prislappen, og det eneste stedet med ekstra tung skrift */
+[data-tema="hylle"] .fasit { text-align: left; padding: 16px; }
+[data-tema="hylle"] .fasit .etikett { font-weight: 500; }
+[data-tema="hylle"] .fasit .pris { display: block; padding: 0; margin: 4px 0 8px; font-size: clamp(4rem, 2.6rem + 7vw, 6.5rem); font-weight: 800; font-stretch: 75%; line-height: .95; letter-spacing: -.02em; }
 [data-tema="hylle"] .kr-felt input { font-stretch: 85%; }
 [data-tema="hylle"] .rangering { gap: 0; }
 [data-tema="hylle"] .rangering li { background: none; padding: 12px 0; border-radius: 0; border-top: 1px solid var(--y-linje); }
@@ -84,9 +89,9 @@
 [data-tema="hylle"] .rangering li .plass { border-radius: 4px; background: var(--y-flate); }
 [data-tema="hylle"] .rangering li.vinner .plass { background: var(--y-svart); box-shadow: none; }
 [data-tema="hylle"] .rangering li:not(.vinner) :is(.navn, .gjett) { font-weight: 500; }
-[data-tema="hylle"] .rangering .stolpe { height: 6px; background: var(--y-flate); }
+[data-tema="hylle"] .rangering .stolpe { height: 4px; background: var(--y-flate); }
 [data-tema="hylle"] :is(.rangering .stolpe, .rangering .stolpe i) { border-radius: 0; }
-[data-tema="hylle"] .seier { text-align: left; padding: 0 0 6px; }
+[data-tema="hylle"] .seier { text-align: left; padding: 0 0 8px; }
 [data-tema="hylle"] .faner button { background: none; color: var(--y-graa); border-radius: 0; font-weight: 600; }
 [data-tema="hylle"] .faner button[aria-selected="true"] { color: var(--y-svart); }
 [data-tema="hylle"] .fotnote { text-align: left; }
