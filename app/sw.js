@@ -1,6 +1,6 @@
 // Offline-støtte: appen vises fra lager med en gang og oppdateres i bakgrunnen.
 // Prislisten hentes alltid fra nett først, så prisene er ferske når det finnes dekning.
-const CACHE = 'prisgjett-v5';
+const CACHE = 'prisgjett-v6';
 const BILDER = 'prisgjett-bilder';
 const MAKS_BILDER = 48; // nettlesere regner bilder fra andre domener som store, så hold antallet nede
 const SKALL = [

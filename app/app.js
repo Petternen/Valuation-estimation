@@ -151,12 +151,15 @@
       const slugs = Object.keys(kats).filter(k => PER_KAT[k]?.length);
       if (!slugs.length) return '';
       const n = slugs.filter(k => valgteKat.has(k)).length;
-      return `<details class="kategorigruppe" ${bred() ? 'open' : ''}>
-        <summary>${esc(gnavn)}<span class="teller">${n} av ${slugs.length}</span></summary>
+      const alle = n === slugs.length ? 'Fjern alle' : 'Velg alle';
+      // Knappen ligger utenfor <details>, så hele gruppen kan velges uten å åpne den
+      return `<div class="gruppe">
+        <button class="lenke gruppe-alle" data-act="gruppe" data-gruppe="${esc(gnavn)}" aria-label="${alle} i ${esc(gnavn)}">${alle}</button>
+        <details class="kategorigruppe" ${bred() ? 'open' : ''}>
+        <summary>${esc(gnavn)}<span class="teller tall" aria-label="${n} av ${slugs.length} valgt">${n}/${slugs.length}</span></summary>
         <div class="chips">
-          <button class="chip liten-chip alle" data-act="gruppe" data-gruppe="${esc(gnavn)}">${n === slugs.length ? 'Fjern alle' : 'Velg alle'}</button>
           ${slugs.map(k => `<button class="chip liten-chip" data-act="kategori" data-kat="${esc(k)}" aria-pressed="${valgteKat.has(k)}">${esc(kats[k])}</button>`).join('')}
-        </div></details>`;
+        </div></details></div>`;
     }).join('');
 
     vis(`<div class="oppsett">
@@ -765,7 +768,7 @@
   function romKortHTML() {
     if (!V) return `<div class="kort-topp"><div><h2 id="h-rom">Flere telefoner?</h2><small>Alle gjetter samtidig på hver sin skjerm</small></div>
         <button class="knapp hvit" data-act="aapne-rom">Åpne rom <kbd>R</kbd></button></div>
-      <button class="lenke" data-act="bli-med">Bli med i et rom <kbd>B</kbd></button>`;
+      <button class="lenke" data-act="bli-med"><span>Bli med i et rom</span> <kbd>B</kbd></button>`;
     const status = { kobler: 'Åpner rommet …', 'uten-nett': 'Får ikke kontakt med nettet. Prøver igjen …' }[V.status];
     return `<div class="kort-topp"><h2 id="h-rom">Skann for å bli med</h2><button class="lenke" data-act="lukk-rom">Lukk rom</button></div>
       <div class="rom-inn"><div class="rom-qr" id="rom-qr" role="img" aria-label="QR-kode til rommet"></div>
