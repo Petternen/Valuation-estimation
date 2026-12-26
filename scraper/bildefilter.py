@@ -49,6 +49,10 @@ KATEGORI_EN = {
     "iskremmaskiner": "an ice cream maker", "stearinlys-og-duftlys": "a scented candle", "vaser": "a vase",
     "lysestaker-og-lyslykter": "a candle holder", "bordlamper": "a table lamp", "sengetoy": "bed linen", "puter": "a cushion",
     "symaskiner": "a sewing machine", "trad-og-garn": "yarn", "yoga-tilbehor": "yoga equipment",
+    "dagligvare-ost": "packaged cheese", "dagligvare-kjott": "packaged meat", "dagligvare-fisk": "packaged fish",
+    "dagligvare-palegg": "a packaged breakfast food", "dagligvare-meieri": "a dairy product", "dagligvare-bakervarer": "packaged bread",
+    "dagligvare-middag": "a packaged meal", "dagligvare-kaffe": "a package of coffee", "dagligvare-drikke": "a bottled drink",
+    "dagligvare-snacks": "a bag of snacks", "dagligvare-is": "a packaged dessert", "dagligvare-renhold": "a cleaning product",
 }
 
 GOD = [

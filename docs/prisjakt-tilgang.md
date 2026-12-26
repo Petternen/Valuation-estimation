@@ -4,16 +4,16 @@
 - Siden 23. desember 2026 svarer Prisjakt `403 Forbidden` på den første forespørselen i hver kjøring. 22. desember ga hentingen 753 varer uten én avvisning.
 - Navnet på skriptet er ikke årsaken. 23. desember utga det seg fortsatt for å være Chrome og ble avvist. Nå oppgir det at det er et skript, og blir også avvist.
 - Vi prøver ikke å komme rundt sperren (annet navn, proxy, annen maskin). Løsningen er avtalt tilgang.
-- Den publiserte appen viser prisene fra 22. desember. Reserven i repoet (`app/data/produkter.json`) er fra 21. november og brukes hvis den publiserte filen ikke kan leses.
+- Den publiserte appen viser prisene fra 22. desember. Reserven i repoet (`app/data/produkter.json`) har de samme prisene og brukes hvis den publiserte filen ikke kan leses.
 
 ## Avtalte kilder
 | Kilde | Dekker | Pris og grenser | Status |
 |---|---|---|---|
 | [Prisjakt Partner Search API](https://vend.com/api-portal/73a598fc-e854-4cb7-bea6-a4c899c8cb73/prisjakt-partner-search-api) | Tilbud fra butikker, på tvers av kategorier | Ukjent | **Førstevalg.** Krever klient-ID og hemmelighet. [Vilkårene](https://vend.com/api-portal/73a598fc-e854-4cb7-bea6-a4c899c8cb73/prisjakt-partner-search-api/minor/0.15/pages/.terms/) viser til egne regler for mellomlagring og oppdatering |
-| [Kassalapp](https://kassal.app/api) | Bare norske dagligvarer | [Hobby](https://kassal.app/api/faq): gratis, 60 kall/min, 10 000 kall/md., ikke kommersiell bruk. Business: 750 kr/md. ekskl. mva | Kan gi en ny gruppe «Dagligvarer». Erstatter ikke dagens kategorier |
+| [Kassalapp](https://kassal.app/api) | Bare norske dagligvarer | [Hobby](https://kassal.app/api/faq): gratis, 60 kall/min, 10 000 kall/md., ikke kommersiell bruk. Business: 750 kr/md. ekskl. mva | **I bruk** for gruppen «Dagligvarer» (`scraper/kassalapp.py`). Erstatter ikke de andre kategoriene |
 | [Adtraction](https://help.adtraction.com/en/articles/13398866-product-feeds-via-adtraction) | Produktlister (XML) fra butikkene i nettverket | Ukjent | Reserve hvis Prisjakt sier nei. Annonsenettverk, så appen kan bli regnet som kommersiell |
 
-Opplysningene er lest gjennom søketreff, ikke på selve sidene. Kontroller dem før dere bestemmer dere. Felter for frakt, lagerstatus og bilder er ikke bekreftet for noen av kildene, så det er ikke skrevet noen API-klient ennå.
+Kassalapp er kontrollert mot API-et og vilkårene. For Prisjakt og Adtraction er opplysningene bare lest gjennom søketreff, så kontroller dem først. Felter for frakt, lagerstatus og bilder er ikke bekreftet for dem.
 
 ## Neste steg
 1. Send søknaden under til Prisjakt.

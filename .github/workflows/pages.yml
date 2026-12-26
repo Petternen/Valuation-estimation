@@ -1,6 +1,6 @@
 name: Publiser til GitHub Pages
 
-# Henter ferske priser fra Prisjakt og publiserer appen.
+# Henter ferske priser fra Prisjakt og Kassalapp og publiserer appen.
 # Kjører ved endringer på main, hver morgen, og manuelt fra Actions-fanen.
 on:
   push:
@@ -72,11 +72,12 @@ jobs:
               print("Bruker datasettet i repoet fra", b.get("generert"))
           PY
 
-      - name: Hent ferske priser fra Prisjakt
+      - name: Hent ferske priser
         id: hent
         continue-on-error: true
         env:
           HF_HUB_DISABLE_TELEMETRY: '1'
+          KASSALAPP_NOKKEL: ${{ secrets.KASSALAPP_NOKKEL }}   # dagligvarene. Mangler den, hoppes de over
         run: python3 scraper/bygg_data.py --per-kategori 10 --trader 4
 
       - uses: actions/upload-pages-artifact@v3
