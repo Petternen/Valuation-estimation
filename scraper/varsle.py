@@ -14,7 +14,9 @@ ARSAKER = {
     "avvist": "Prisjakt avviser automatiske forespørsler (HTTP 403/429). Neste steg er en avtale med dem, se `docs/prisjakt-tilgang.md`.",
     "for-faa": "Hentingen ga for få gyldige varer. Prisjakt kan ha endret sidene sine.",
     "delvis": "Mer enn halvparten av kategoriene ga ingen nye varer og viser gamle priser.",
+    "kassalapp": "Dagligvarene fra Kassalapp ble ikke fornyet. Sjekk at nøkkelen i Settings → Secrets → Actions (`KASSALAPP_NOKKEL`) finnes og virker.",
 }
+UKJENT = "Hentingen stoppet med en uventet feil. Se loggen."
 
 
 def gh(*args, **felt):
@@ -26,8 +28,9 @@ def gh(*args, **felt):
 
 
 def tekst(arsak, generert, kjoring):
-    return (f"{ARSAKER.get(arsak, 'Hentingen stoppet med en uventet feil. Se loggen.')}\n\n"
-            f"- Datasettet i appen er laget: **{generert}**\n"
+    grunner = "\n\n".join(ARSAKER.get(a, UKJENT) for a in arsak.split(","))
+    return (f"{grunner}\n\n"
+            f"- Siste nye priser: **{generert}**\n"
             f"- Siste kjøring som feilet: {kjoring}\n\n"
             "Appen virker som før, men med gamle priser. Saken oppdateres ved hver feil og lukkes av seg selv når prisene kommer tilbake.")
 
@@ -36,7 +39,9 @@ def main(kall=gh):
     repo = os.environ["GITHUB_REPOSITORY"]
     feilet = os.environ.get("FEILET") == "true"
     with open(os.path.join(ROT, "app", "data", "produkter.json"), encoding="utf-8") as f:
-        generert = json.load(f).get("generert", "ukjent")
+        data = json.load(f)
+    kilder = data.get("kilder") or {"prisjakt": data.get("generert", "ukjent")}
+    generert = ", ".join(f"{k} {v}" for k, v in kilder.items())
     try:
         apne = kall(f"repos/{repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100") or []
         sak = next((s["number"] for s in apne if s["title"] == TITTEL and "pull_request" not in s), None)
@@ -51,7 +56,7 @@ def main(kall=gh):
     except (subprocess.CalledProcessError, ValueError) as e:
         print(f"::warning::Fikk ikke oppdatert GitHub-saken: {getattr(e, 'stderr', '') or e}")
     if feilet:
-        print(f"::error::Fikk ikke nye priser. Appen er publisert med datasettet fra {generert}.")
+        print(f"::error::Fikk ikke nye priser. Siste nye priser i appen: {generert}.")
         return 1
     return 0
 

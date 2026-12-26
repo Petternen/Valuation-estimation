@@ -169,5 +169,5 @@ test('ondsinnet vert: lenker, bilder og tekst fra verten kan ikke kjøre kode', 
 test('gamle priser: teksten skiller mellom manglende nett og at kilden ikke leverer', async () => {
   const { DATA } = await import('./helpers.mjs');
   const p = await side({ data: { ...DATA, generert: '2026-01-01T00:00:00+00:00' } });
-  assert.match(await p.textContent('.melding.advarsel'), /Prisjakt har ikke gitt oss nyere priser/);
+  assert.match(await p.textContent('.melding.advarsel'), /Prisene fra Prisjakt er \d+ dager gamle[\s\S]*Vi har ikke fått nyere/);
 });

@@ -14,8 +14,8 @@ Etter første åpning virker appen også uten nett. Da brukes prisene den hentet
 
 ## Slik spiller dere
 1. **Hvem spiller?** Skriv navn og trykk `Enter`. Faste spillere huskes på enheten. Huk av **Gjest** for folk som ikke skal med i topplisten.
-2. Velg **kategorier** (76 i 8 grupper) og **antall runder** (standard 1, kan utvides underveis).
-   Gruppene er Skjønnhet og hudpleie, Mote og tilbehør, Hjem og kjøkken, Interiør og hobby, Sport og friluft, Hage, barn og fritid, Personlig pleie og Elektronikk og teknikk.
+2. Velg **kategorier** (88 i 9 grupper) og **antall runder** (standard 1, kan utvides underveis).
+   Gruppene er Skjønnhet og hudpleie, Mote og tilbehør, Hjem og kjøkken, Interiør og hobby, Sport og friluft, Hage, barn og fritid, Personlig pleie, Dagligvarer og Elektronikk og teknikk.
    **Elektronikk og teknikk** (mobil, TV, hodetelefoner, droner, 3D-printere osv.) er ikke valgt som standard. Trykk på kategoriene eller **Velg alle** for å ta dem med.
 3. Hver spiller skriver inn sitt gjett etter tur. Tallene er skjult som standard («Ikke la de andre se skjermen»). Øyet viser dem.
 4. **Vis riktig pris:** fasit, rangering, avvik i kroner og prosent. Den som er nærmest vinner runden. Er to like nær, deler de seieren.
@@ -48,6 +48,16 @@ De fem siste er hentet fra [Hallmark](https://github.com/Nutlope/hallmark) (MIT-
 - Resultatene lagres på vertens enhet. Navn som er faste spillere hos verten, teller i topplisten. Andre blir gjester.
 - **Trenger nett.** Enhetene finner hverandre via den gratis meldingstjenesten til [PeerJS](https://peerjs.com/), og spillet går deretter direkte mellom dem, eller via PeerJS sin videresending når nettet krever det. Tjenesten ser IP-adresser og romkode. Den har ingen garanti for oppetid, og noen strenge bedriftsnett kan stoppe forbindelsen. Uten rom virker appen som før.
 - Koden ligger i `app/rom.js` (forbindelsen) og `app/app.js` (spillet). `app/bibliotek/` har PeerJS 1.5.5 og qrcode-generator 2.0.4 (begge MIT), som bare lastes når et rom brukes.
+
+## Dagligvarer (Kassalapp)
+Gruppen **Dagligvarer** har 12 kategorier med ca. 120 varer fra Meny, SPAR og Oda, hentet én gang i døgnet fra [Kassalapp sitt API](https://kassal.app/api).
+
+**Slå på (én gang):** lag en gratis nøkkel på kassal.app/api, og legg den i repoet under **Settings → Secrets and variables → Actions** med navnet `KASSALAPP_NOKKEL`. Kjør så **Actions → Publiser til GitHub Pages → Run workflow**. Uten nøkkelen vises ikke gruppen.
+
+- **Prisen** er vanlig pris i nettbutikken inkl. mva, uten frakt, pant og medlemsrabatt. Den må være sjekket de siste 3 dagene og lik det varen vanligvis koster.
+- **Utelatt:** varer uten mengde i navnet (ofte kilopris), løsvekt, legemidler, alkohol, tobakk og energidrikk.
+- **Vilkår** ([kassal.app/api/faq](https://kassal.app/api/faq)): gratis bare så lenge spillet ikke tjener penger og ikke brukes internt i en bedrift. Ellers koster det 750 kr/md. ekskl. mva. Prishistorikk og rå-uttrekk skal ikke publiseres.
+- **Bildene** lenkes direkte fra butikkjedene. Kassalapp eier dem ikke og gir ingen bruksrett, så bruken er på eget ansvar.
 
 ## Bilder
 - **Bare produktets eget galleri.** Bildene hentes fra galleriet øverst på Prisjakt-siden (`imageUrls`), ikke fra resten av siden, der det også ligger bilder av andre farger og andre produkter.
@@ -102,8 +112,8 @@ npm test                      # Python-tester + nettlesertester (ca. 1 min)
 | Mappe | Innhold |
 |---|---|
 | `app/` | Selve appen: `index.html`, `app.js`, `app.css`, `temaer.css` og `temaer.js` (utseende), `rom.js` (flere telefoner), `bibliotek/`, `fx.js` (konfetti), `sw.js` (offline), `manifest.webmanifest`, `ikoner/`, `data/produkter.json` |
-| `scraper/` | `prisjakt.py` (portert fra PC-versjonen), `bildefilter.py` (rydder bildene), `bygg_data.py` som lager datasettet og `varsle.py` (sier fra når prisene stopper) |
-| `tests/` | `test_prisjakt.py` og `test_varsling.py` (uten nett), `e2e/` nettlesertester på iPhone SE, iPhone 13, Android, iPad stående/liggende og PC |
+| `scraper/` | `prisjakt.py` (portert fra PC-versjonen), `kassalapp.py` (dagligvarer), `bildefilter.py` (rydder bildene), `bygg_data.py` som lager datasettet og `varsle.py` (sier fra når prisene stopper) |
+| `tests/` | `test_prisjakt.py`, `test_kassalapp.py` og `test_varsling.py` (uten nett), `e2e/` nettlesertester på iPhone SE, iPhone 13, Android, iPad stående/liggende og PC |
 
 ## Rettet i forhold til PC-versjonen
 - **Tilbud uten fraktinfo felte hele varen.** Prisjakt skriver `"$undefined"` når et felt mangler. Ett slikt tilbud krasjet `_beste_tilbud`, og varen ble hoppet over i stillhet. Nå hoppes bare det ene tilbudet over. Samme retting bør inn i `prisjakt.py` på PC.

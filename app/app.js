@@ -7,6 +7,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const NF = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
   const NF1 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const NF2 = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const kr = n => NF.format(Math.round(n)) + ' kr';
   const pst = n => NF1.format(n) + ' %';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -136,8 +137,7 @@
     const antallVarer = [...valgteKat].reduce((s, k) => s + PER_KAT[k].length, 0);
     const gjester = P.valgt.filter(v => !v.fast);
     const erValgt = n => P.valgt.some(v => lik(v.navn, n));
-    const generert = DATA.generert ? new Date(DATA.generert) : null;
-    const dagerGammel = generert ? (Date.now() - generert) / 864e5 : 99;
+    const kilder = kildeStatus(), gamle = kilder.filter(k => k.dager > 3);
     const pagaende = S && !S.ferdig && S.runder.length;
     const kanStarte = (P.valgt.length || V?.spillere.length) && valgteKat.size;
 
@@ -197,9 +197,10 @@
         <div class="startlinje">
           <button class="knapp stor" data-act="start" ${kanStarte ? '' : 'disabled'}>${startTekst(kanStarte)} <kbd>Enter</kbd></button>
         </div>
-        <div class="melding info${dagerGammel > 3 ? ' advarsel' : ''}">
-          Priser fra <strong>Prisjakt.no</strong>${generert ? `, hentet ${datotid(generert)}` : ''}. ${NF.format(antallVarer)} varer i valgte kategorier.
-          ${dagerGammel > 3 ? `<br><strong>Prisene er ${Math.floor(dagerGammel)} dager gamle.</strong> ${navigator.onLine === false ? 'Åpne appen med nett for å få nye.' : 'Prisjakt har ikke gitt oss nyere priser. Spillet virker som før, men prisene kan ha endret seg.'}` : ''}
+        <div class="melding info${gamle.length ? ' advarsel' : ''}">
+          ${kilder.map(k => `Priser fra <strong>${k.navn}</strong>, hentet ${datotid(k.tid)}.`).join('<br>')} ${NF.format(antallVarer)} varer i valgte kategorier.
+          ${gamle.map(k => `<br><strong>Prisene fra ${k.navn} er ${Math.floor(k.dager)} dager gamle.</strong>`).join('')}
+          ${gamle.length ? (navigator.onLine === false ? 'Åpne appen med nett for å få nye.' : 'Vi har ikke fått nyere. Spillet virker som før, men prisene kan ha endret seg.') : ''}
         </div>
         ${installHint()}
       </div>
@@ -319,6 +320,17 @@
     return a === b ? `${a} ${a === '1' ? 'dag' : 'dager'}` : `${a}–${b} dager`;
   }
 
+  const KILDENAVN = { prisjakt: 'Prisjakt', kassalapp: 'Kassalapp' };
+  const erDagligvare = p => p.kilde === 'kassalapp';
+  const hjelpetekst = p => erDagligvare(p) ? 'Vanlig pris i nettbutikken, inkl. mva, uten pant.' : 'Totalpris: vare + frakt, inkl. mva.';
+
+  /** Når hver kilde sist ga nye priser. Eldre datasett har bare Prisjakt. Kilder uten varer vises ikke. */
+  function kildeStatus() {
+    const har = new Set((DATA.produkter || []).map(p => p.kilde || 'prisjakt'));
+    return Object.entries(DATA.kilder || { prisjakt: DATA.generert }).filter(([k, tid]) => har.has(k) && KILDENAVN[k] && Date.parse(tid))
+      .map(([k, tid]) => ({ navn: KILDENAVN[k], tid: new Date(tid), dager: (Date.now() - Date.parse(tid)) / 864e5 }));
+  }
+
   // Prisjakt oppgir fraktmetoden som engelske koder
   const FRAKTMETODE = { ServicePoint: 'hentested', InStorePickup: 'hent i butikk', Home: 'hjemlevering', Mailbox: 'postkassen', PackageLocker: 'pakkeboks' };
 
@@ -328,7 +340,15 @@
     const frakt = t.frakt > 0 ? `Inkludert i prisen (${kr(t.frakt)} lagt til varens pris)` : 'Fri frakt, ingen fraktkostnad lagt til';
     const fraktDetaljer = [FRAKTMETODE[t.fraktmetode] || t.fraktmetode, t.transportor].filter(Boolean).map(esc).join(' · ');
     const lev = leveringstid(t.leveringsdager);
-    const rader = [
+    const rader = erDagligvare(p) ? [
+      ['Butikk', `<strong>${esc(t.butikk || 'Ukjent')}</strong><br><span class="dempet liten">Pris fra nettbutikken deres, funnet på Kassalapp</span>`],
+      ['Mva', 'Inkludert'],
+      ['Frakt', 'Ikke med'],
+      ...(t.pant > 0 ? [['Pant', `${NF.format(t.pant)} kr kommer i tillegg til prisen`]] : []),
+      ['Pris', 'Vanlig pris, uten medlemsrabatt'],
+      ['Når', `Prisen ble sjekket ${datotid(p.hentet)}`],
+      ['Tilbudet gjelder', `<span class="liten">${esc(t.tilbudsnavn || p.navn)}</span>`],
+    ] : [
       ['Butikk', `<strong>${esc(t.butikk || 'Ukjent')}</strong>${t.butikkvurdering ? ` <span class="stjerner">★ ${NF1.format(t.butikkvurdering)}</span>` : ''}<br><span class="dempet liten">Bestilles via nettsiden deres, funnet på Prisjakt</span>`],
       ['Mva', 'Inkludert 25 % merverdiavgift'],
       ['Frakt', frakt + (fraktDetaljer ? ` · ${fraktDetaljer}` : '') + (lev ? ` · leveringstid ${lev}` : '')],
@@ -391,7 +411,7 @@
         <div class="tur"><div class="tur-navn"><span>${esc(neste.navn)}</span>, hva er prisen?</div>
           ${lokale.length > 1 ? `<div class="tur-teller">${nr} av ${lokale.length}</div>` : ''}</div>
         ${gjettSkjema(neste.navn)}
-        <p class="dempet liten" id="gjett-hjelp">Totalpris: vare + frakt, inkl. mva.${flere ? ' Ikke la de andre se skjermen.' : ''}</p>
+        <p class="dempet liten" id="gjett-hjelp">${hjelpetekst(r.prod)}${flere ? ' Ikke la de andre se skjermen.' : ''}</p>
         ${levert}${angre}`;
       // På mobil åpner fokus tastaturet – gjør det bare når en spiller nettopp har låst inn, eller på store skjermer
       if (fokus || bred()) $('#gjett-inp').focus({ preventScroll: !fokus });
@@ -458,7 +478,7 @@
         <section class="kort fasit" aria-live="polite">
           <div class="etikett">Riktig pris</div>
           <div class="pris" data-tell="${p.totalpris}">${kr(p.totalpris)}</div>
-          <div class="oppstilling">${t.frakt > 0 ? `Varepris ${kr(t.pris)} + frakt ${kr(t.frakt)}` : `Varepris ${kr(t.pris ?? p.totalpris)}, fri frakt`}, inkl. mva, hos ${esc(t.butikk || '')}</div>
+          <div class="oppstilling">${erDagligvare(p) ? `Nøyaktig pris ${NF2.format(p.totalpris)} kr` : t.frakt > 0 ? `Varepris ${kr(t.pris)} + frakt ${kr(t.frakt)}` : `Varepris ${kr(t.pris ?? p.totalpris)}, fri frakt`}, inkl. mva, hos ${esc(t.butikk || '')}</div>
         </section>
         <section class="kort resultatkort" aria-label="Resultat for runden">
           <div class="kort-topp"><h2>${overskrift}</h2></div>
@@ -520,7 +540,7 @@
     const runder = S.runder.filter(r => r.fasit).map(r => ({
       id: r.prod.id, navn: r.prod.navn, kategori: r.prod.kategori, bilde: (r.prod.bilder || [])[0] || '',
       butikk: r.prod.tilbud?.butikk || '', totalpris: r.prod.totalpris, hentet: r.prod.hentet,
-      url: r.prod.prisjakt_url || '', gjett: beregn(r).map(({ navn, tall, abs, pst, vinner }) => ({ navn, tall, abs, pst, vinner })),
+      url: r.prod.prisjakt_url || r.prod.tilbud?.url || '', gjett: beregn(r).map(({ navn, tall, abs, pst, vinner }) => ({ navn, tall, abs, pst, vinner })),
     }));
     if (!runder.length) return;
     const h = hentHist().filter(x => x.id !== S.id);
@@ -851,14 +871,14 @@
     window.rom.vaken(false);
   }
 
-  /** Alt fra verten kommer utenfra: bare kjente felt slippes gjennom, tall blir tall, og lenker og bilder må peke til Prisjakt. */
+  /** Alt fra verten kommer utenfra: bare kjente felt slippes gjennom, tall blir tall, og lenker og bilder må peke til kildene vi bruker. */
   function trygg(m) {
     const tall = v => Number(v) || 0, tekst = v => String(v ?? '').slice(0, 300), liste = v => Array.isArray(v) ? v : [];
-    const lenke = u => /^https:\/\/www\.prisjakt\.no\//.test(u) ? String(u) : '';
+    const lenke = u => /^https:\/\/(www\.)?(prisjakt\.no|meny\.no|spar\.no|oda\.com)\//.test(u) ? String(u) : '';
     const prod = p => p && {
-      navn: tekst(p.navn), kategori: tekst(p.kategori), hentet: tekst(p.hentet), totalpris: tall(p.totalpris), prisjakt_url: lenke(p.prisjakt_url),
-      bilder: liste(p.bilder).filter(u => /^https:\/\/(media|cdn)\.pji\.nu\//.test(u)).slice(0, 30),
-      tilbud: { butikk: tekst(p.tilbud?.butikk), pris: tall(p.tilbud?.pris), frakt: tall(p.tilbud?.frakt), fraktmetode: tekst(p.tilbud?.fraktmetode), transportor: tekst(p.tilbud?.transportor),
+      kilde: tekst(p.kilde), navn: tekst(p.navn), kategori: tekst(p.kategori), hentet: tekst(p.hentet), totalpris: tall(p.totalpris), prisjakt_url: lenke(p.prisjakt_url),
+      bilder: liste(p.bilder).filter(u => /^https:\/\/((media|cdn)\.pji\.nu|bilder\.ngdata\.no|images\.oda\.com)\//.test(u)).slice(0, 30),
+      tilbud: { butikk: tekst(p.tilbud?.butikk), pris: tall(p.tilbud?.pris), frakt: tall(p.tilbud?.frakt), pant: tall(p.tilbud?.pant), fraktmetode: tekst(p.tilbud?.fraktmetode), transportor: tekst(p.tilbud?.transportor),
         tilbudsnavn: tekst(p.tilbud?.tilbudsnavn), butikkvurdering: tall(p.tilbud?.butikkvurdering), url: lenke(p.tilbud?.url),
         leveringsdager: p.tilbud?.leveringsdager ? { min: tall(p.tilbud.leveringsdager.min), max: tall(p.tilbud.leveringsdager.max) } : null },
     };
@@ -891,7 +911,7 @@
         if (nytt && forrige === `gjett|${t.id}|false`) { /* samme vare, bare panelet endres */ } else { visGjetting(t.prod, rundeMerke(t)); if (nytt) scrollTo(0, 0); }
         $('#panel').innerHTML = harGjettet ? `<div class="tur"><div class="tur-navn">Låst inn</div></div><p class="dempet panel-tekst">Prisen vises når alle har gjettet.</p><div class="levert"></div>`
           : `<div class="tur"><div class="tur-navn"><span>${esc(t.navn)}</span>, hva er prisen?</div></div>${gjettSkjema(t.navn)}
-            <p class="dempet liten" id="gjett-hjelp">Totalpris: vare + frakt, inkl. mva.</p><div class="levert"></div>`;
+            <p class="dempet liten" id="gjett-hjelp">${hjelpetekst(t.prod)}</p><div class="levert"></div>`;
         if (skrevet) $('#gjett-inp').value = skrevet;
         if (!harGjettet && bred()) $('#gjett-inp').focus({ preventScroll: true });
       } else if (t.fase === 'fasit') {

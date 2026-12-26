@@ -1,6 +1,6 @@
 // Offline-støtte: appen vises fra lager med en gang og oppdateres i bakgrunnen.
 // Prislisten hentes alltid fra nett først, så prisene er ferske når det finnes dekning.
-const CACHE = 'prisgjett-v6';
+const CACHE = 'prisgjett-v7';
 const BILDER = 'prisgjett-bilder';
 const MAKS_BILDER = 48; // nettlesere regner bilder fra andre domener som store, så hold antallet nede
 const SKALL = [
@@ -48,7 +48,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === location.origin) {
     e.respondWith(url.pathname.endsWith('/data/produkter.json') ? nettForst(req) : lagerForst(req, CACHE, 0, true));
-  } else if (/(^|\.)pji\.nu$/.test(url.hostname)) {
+  } else if (/(^|\.)pji\.nu$|^bilder\.ngdata\.no$|^images\.oda\.com$/.test(url.hostname)) {
     e.respondWith(lagerForst(req, BILDER, MAKS_BILDER));
   } else if (/fonts\.(googleapis|gstatic)\.com$|fontshare\.com$/.test(url.hostname)) {
     e.respondWith(lagerForst(req, CACHE));

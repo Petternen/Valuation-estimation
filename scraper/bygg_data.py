@@ -1,4 +1,4 @@
-"""Bygger app/data/produkter.json: et ferskt utvalg varer med priser fra Prisjakt.no.
+"""Bygger app/data/produkter.json: et ferskt utvalg varer med priser fra Prisjakt.no og Kassalapp.
 
 Appen på mobil og nettbrett kan ikke hente fra Prisjakt direkte (nettleseren blokkerer det),
 så dette skriptet kjøres jevnlig av GitHub Actions og legger resultatet ved siden av appen.
@@ -8,6 +8,8 @@ så dette skriptet kjøres jevnlig av GitHub Actions og legger resultatet ved si
 
 Kategorier som ikke gir noe denne gangen, beholder varene fra forrige datasett (med sitt
 opprinnelige «hentet»-tidspunkt), så appen aldri mister en kategori på grunn av et midlertidig brudd.
+Kildene er uavhengige: svikter Prisjakt, fornyes dagligvarene likevel, og omvendt.
+Dagligvarene krever en API-nøkkel i miljøvariabelen KASSALAPP_NOKKEL. Uten den hoppes de over.
 """
 import argparse
 import json
@@ -21,9 +23,23 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bildefilter  # noqa: E402
+import kassalapp  # noqa: E402
 import prisjakt  # noqa: E402
 
 ROT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _grupper():
+    """Prisjakts grupper med dagligvarene rett før elektronikken, som er av som standard og ligger sist."""
+    ut = {}
+    for navn, kategorier in prisjakt.GRUPPER.items():
+        if navn == "Elektronikk og teknikk":
+            ut[kassalapp.GRUPPENAVN] = kassalapp.KATEGORIER
+        ut[navn] = kategorier
+    return ut
+
+
+GRUPPER = _grupper()
+KATEGORIER = {s: n for g in GRUPPER.values() for s, n in g.items()}
 STANDARD_UT = os.path.join(ROT, "app", "data", "produkter.json")
 
 
@@ -112,31 +128,65 @@ def main():
     ap.add_argument("--uten-bildefilter", action="store_true", help="hopp over bildemodellen (bare for rask testing)")
     a = ap.parse_args()
 
-    slugs = a.kategorier.split(",") if a.kategorier else list(prisjakt.KATEGORIER)
-    ukjent = [s for s in slugs if s not in prisjakt.KATEGORIER]
+    slugs = a.kategorier.split(",") if a.kategorier else list(KATEGORIER)
+    ukjent = [s for s in slugs if s not in KATEGORIER]
     if ukjent:
         ap.error("ukjente kategorier: " + ", ".join(ukjent))
 
-    forrige = {}
+    forrige, forrige_kilder = {}, {}
     kilde = a.behold_fra or a.ut
     if os.path.exists(kilde):
         try:
             with open(kilde, encoding="utf-8") as f:
-                for p in json.load(f).get("produkter", []):
-                    forrige.setdefault(p["kategori"], []).append(p)
+                gammel = json.load(f)
+            for p in gammel.get("produkter", []):
+                forrige.setdefault(p["kategori"], []).append(p)
+            forrige_kilder = gammel.get("kilder") or {"prisjakt": gammel.get("generert")}
         except (ValueError, OSError, KeyError) as e:
             logg(f"Kunne ikke lese forrige datasett ({e}) – fortsetter uten")
 
     logg(f"Henter {len(slugs)} kategorier, {a.per_kategori} varer i hver …")
     start = time.time()
-    with ThreadPoolExecutor(max_workers=max(1, a.trader)) as ex:
-        resultat = dict(ex.map(lambda s: hent_kategori(s, a.per_kategori, a.forsok, a.pause), slugs))
+    naa = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    kilder, arsaker, resultat = dict(forrige_kilder), [], {}
+
+    fra_prisjakt = [s for s in slugs if s in prisjakt.KATEGORIER]
+    if fra_prisjakt:
+        with ThreadPoolExecutor(max_workers=max(1, a.trader)) as ex:
+            svar = dict(ex.map(lambda s: hent_kategori(s, a.per_kategori, a.forsok, a.pause), fra_prisjakt))
+        ferske = sum(map(len, svar.values()))
+        if ferske < min(a.min_varer, a.per_kategori * len(fra_prisjakt)):
+            logg(f"For få ferske varer fra Prisjakt ({ferske}) – beholder de forrige.")
+            arsaker.append("avvist" if prisjakt.er_avvist() else "for-faa")
+        else:
+            resultat.update(svar)
+            kilder["prisjakt"] = naa
+            if sum(not v for v in svar.values()) > len(fra_prisjakt) / 2:
+                arsaker.append("avvist" if prisjakt.er_avvist() else "delvis")
+
+    fra_kassalapp = [s for s in slugs if s in kassalapp.KATEGORIER]
+    if fra_kassalapp and not kassalapp.nokkel():
+        logg("Dagligvarer: KASSALAPP_NOKKEL mangler – hopper over.")
+        if any(forrige.get(s) for s in fra_kassalapp):
+            arsaker.append("kassalapp")  # vi har hatt dagligvarer, så nøkkelen er blitt borte
+    elif fra_kassalapp:
+        try:
+            svar = kassalapp.hent_alle(fra_kassalapp, a.per_kategori)
+        except kassalapp.FeilNokkel as e:
+            logg(f"Dagligvarer: nøkkelen ble ikke godtatt ({e}).")
+            svar = {}
+        if sum(map(len, svar.values())) < a.per_kategori * len(fra_kassalapp) / 2:
+            logg("For få ferske dagligvarer – beholder de forrige.")
+            arsaker.append("kassalapp")
+        else:
+            resultat.update(svar)
+            kilder["kassalapp"] = naa
 
     if not a.uten_bildefilter:
         rydd_bilder([p for liste in resultat.values() for p in liste])
 
     produkter, ferske, beholdt = [], 0, []
-    for slug in prisjakt.KATEGORIER:  # fast rekkefølge
+    for slug in KATEGORIER:  # fast rekkefølge
         if slug in resultat and resultat[slug]:
             produkter += resultat[slug]
             ferske += len(resultat[slug])
@@ -146,20 +196,18 @@ def main():
 
     logg(f"Ferdig på {time.time() - start:.0f} s: {ferske} ferske varer, beholdt {len(beholdt)} kategorier fra forrige datasett"
          + (f" ({', '.join(beholdt)})" if beholdt else ""))
-    if ferske < min(a.min_varer, a.per_kategori * len(slugs)):
-        logg(f"For få ferske varer ({ferske}) – skriver ikke nytt datasett.")
-        meld_arsak("avvist" if prisjakt.er_avvist() else "for-faa")
+    if arsaker:
+        meld_arsak(",".join(arsaker))
+    if not ferske:
+        logg("Ingen ferske varer – skriver ikke nytt datasett.")
         return 2
-
-    if len(beholdt) > len(slugs) / 2:
-        meld_arsak("avvist" if prisjakt.er_avvist() else "delvis")
 
     data = {
         "versjon": 1,
-        "generert": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "kilde": "Prisjakt.no",
-        "regler": "Ny vare, på lager, ordinær pris uten rabatt eller kampanje. Totalpris = varepris + billigste frakt, inkl. 25 % mva.",
-        "grupper": prisjakt.GRUPPER,
+        "generert": naa,
+        "kilder": kilder,  # når hver kilde sist ga nye priser
+        "regler": "Ny vare, på lager, ordinær pris uten rabatt eller kampanje. Totalpris = varepris + billigste frakt, inkl. mva. Dagligvarer: vanlig pris uten medlemsrabatt og pant.",
+        "grupper": GRUPPER,
         "standard_av": sorted(prisjakt.STANDARD_AV),
         "produkter": produkter,
     }
