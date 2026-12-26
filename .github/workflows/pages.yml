@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  issues: write   # varselet når prisene ikke blir fornyet
   pages: write
   id-token: write
 
@@ -78,12 +79,18 @@ jobs:
           HF_HUB_DISABLE_TELEMETRY: '1'
         run: python3 scraper/bygg_data.py --per-kategori 10 --trader 4
 
-      - name: Varsle hvis hentingen feilet
-        if: steps.hent.outcome == 'failure'
-        run: echo "::warning::Fikk ikke hentet ferske priser fra Prisjakt. Appen publiseres med forrige datasett."
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # Appen er publisert med forrige datasett. Si fra: én åpen sak (oppdateres, ikke én per dag) og rød kjøring.
+      # Saken lukkes av seg selv når prisene kommer tilbake.
+      - name: Varsle når prisene ikke ble fornyet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FEILET: ${{ steps.hent.outcome == 'failure' || steps.hent.outputs.arsak != '' }}
+          ARSAK: ${{ steps.hent.outputs.arsak }}
+          KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scraper/varsle.py

@@ -4,7 +4,7 @@ Gjett prisen på ekte varer fra norske nettbutikker. Nærmest totalpris vinner r
 Mobil- og nettbrettversjon av Prisgjett-appen på PC, med samme regler og prisvilkår.
 Utseendet bygger på Stjerneskolen (`claude-code-x`). Appen er en ren web-app (PWA): ingen bygging, den virker offline og kan installeres på telefon og nettbrett.
 
-**Appen:** https://petternen.github.io/Claude-code-xi/ (når GitHub Pages er slått på, se under)
+**Appen:** https://petternen.github.io/Valuation-estimation/
 
 ## Installer på telefon eller nettbrett
 - **iPhone / iPad:** åpne lenken i Safari → **Del** → **Legg til på Hjem-skjerm**.
@@ -23,6 +23,17 @@ Etter første åpning virker appen også uten nett. Da brukes prisene den hentet
 
 Under hvert produkt står de samme vilkårene som på PC: butikk, inkl. 25 % mva, frakt (beløp, metode, transportør, leveringstid), ordinær pris uten rabatt/kampanje/kupong, ny vare på lager, når prisen ble hentet og hva tilbudet gjelder.
 
+## Flere telefoner samtidig (rom)
+1. Trykk **Åpne rom** (`R`) på forsiden. Det kommer en QR-kode og en romkode på fem tegn.
+2. De andre skanner koden, skriver navnet sitt og er med. De trenger ikke å installere noe. Uten kamera: **Bli med i et rom** (`B`).
+3. Trykk **Start spill**. Alle gjetter samtidig på hver sin skjerm. Når alle har låst inn, vises prisen av seg selv etter 2,5 sekunder («Angre» stopper det).
+
+- Verten styrer rundene. Spillere på vertens skjerm og på telefoner kan blandes i samme spill.
+- Noen som mangler? **Vis prisen uten å vente.** Mister en telefon kontakten eller lastes på nytt, kobler den seg til igjen.
+- Resultatene lagres på vertens enhet. Navn som er faste spillere hos verten, teller i topplisten. Andre blir gjester.
+- **Trenger nett.** Enhetene finner hverandre via den gratis meldingstjenesten til [PeerJS](https://peerjs.com/), og spillet går deretter direkte mellom dem, eller via PeerJS sin videresending når nettet krever det. Tjenesten ser IP-adresser og romkode. Den har ingen garanti for oppetid, og noen strenge bedriftsnett kan stoppe forbindelsen. Uten rom virker appen som før.
+- Koden ligger i `app/rom.js` (forbindelsen) og `app/app.js` (spillet). `app/bibliotek/` har PeerJS 1.5.5 og qrcode-generator 2.0.4 (begge MIT), som bare lastes når et rom brukes.
+
 ## Bilder
 - **Bare produktets eget galleri.** Bildene hentes fra galleriet øverst på Prisjakt-siden (`imageUrls`), ikke fra resten av siden, der det også ligger bilder av andre farger og andre produkter.
 - **Skarpe bilder.** Bilder fra `media.pji.nu` hentes i den størrelsen skjermen trenger (240–2000 px), og fullskjerm (forstørr-knappen eller trykk på bildet) får den største. Bilder fra `cdn.pji.nu` finnes bare i én størrelse (maks 800 px).
@@ -34,17 +45,17 @@ Under hvert produkt står de samme vilkårene som på PC: butikk, inkl. 25 % mva
 ## Mobil/nettbrett sammenlignet med PC-versjonen
 | | PC-versjonen | Mobil og nettbrett |
 |---|---|---|
-| Priser | Hentes live fra Prisjakt for hver runde | Hentes fra Prisjakt hver morgen (ca. 750 varer), med tidspunkt per vare |
+| Priser | Hentes live fra Prisjakt for hver runde | Hentes fra Prisjakt én gang i døgnet (ca. 750 varer), med tidspunkt per vare |
 | Utvalgsregler | Ny, på lager, ordinær pris, tilbud ⅓ opp fra billigste, inkl. frakt og mva | Samme |
 | Spillere | Faste brukere (felles database) + gjester | Faste spillere per enhet + gjester |
 | Statistikk | Toppliste og historikk på serveren | Toppliste og historikk på enheten |
-| Flere enheter samtidig (rom) | Ja | Nei, én skjerm som sendes rundt |
-| Trenger server | Ja (PC eller firmaserver) | Nei, GitHub Pages |
+| Flere enheter samtidig (rom) | Ja | Ja, med QR-kode. Eller én skjerm som sendes rundt |
+| Trenger server | Ja (PC eller firmaserver) | Nei, GitHub Pages (rom bruker PeerJS sin meldingstjeneste) |
 
 ## Tastatur (nettbrett med tastatur / PC)
 | Skjerm | Taster |
 |---|---|
-| Oppsett | `N` nytt navn, `Enter` start, `F` fortsett pågående spill, `T` statistikk |
+| Oppsett | `N` nytt navn, `Enter` start, `F` fortsett pågående spill, `R` åpne rom, `B` bli med i rom, `T` statistikk |
 | Gjetting | `0–9` begynner å skrive, `Enter` lås inn, `←`/`→` bilder, `Esc` ut av feltet |
 | Fasit | `Enter` neste runde / se resultat |
 | Resultat | `Enter` spill igjen |
@@ -54,9 +65,11 @@ Under hvert produkt står de samme vilkårene som på PC: butikk, inkl. 25 % mva
 1. Repo → **Settings → Pages → Source: GitHub Actions**.
 2. Merge til `main`. Workflowen `.github/workflows/pages.yml` henter ferske priser og publiserer mappen `app/`.
 
-Prisene oppdateres hver morgen kl. 05:17 (vintertid) og når noe i `app/` eller `scraper/` endres på `main`.
+Prisene hentes én gang i døgnet og når noe i `app/` eller `scraper/` endres på `main`.
 Du kan også kjøre **Actions → Publiser til GitHub Pages → Run workflow** for nye priser med en gang.
+Planen er kl. 05:17 vintertid, men GitHub utsetter ofte planlagte kjøringer. I desember 2026 startet de for det meste mellom kl. 11 og 22.
 Hvis hentingen feiler, publiseres forrige datasett, og kategorier som feiler beholder gårsdagens varer.
+Da blir kjøringen rød, og GitHub-saken «Prisene oppdateres ikke» åpnes med årsaken. Den lukkes av seg selv når prisene er tilbake.
 GitHub stopper planlagte kjøringer i repoer uten aktivitet på 60 dager. Da må workflowen slås på igjen under Actions.
 
 ## Utvikling
@@ -72,9 +85,9 @@ npm test                      # Python-tester + nettlesertester (ca. 1 min)
 
 | Mappe | Innhold |
 |---|---|
-| `app/` | Selve appen: `index.html`, `app.js`, `app.css`, `fx.js` (konfetti), `sw.js` (offline), `manifest.webmanifest`, `ikoner/`, `data/produkter.json` |
-| `scraper/` | `prisjakt.py` (portert fra PC-versjonen), `bildefilter.py` (rydder bildene) og `bygg_data.py` som lager datasettet |
-| `tests/` | `test_prisjakt.py` (uten nett), `e2e/` nettlesertester på iPhone SE, iPhone 13, Android, iPad stående/liggende og PC |
+| `app/` | Selve appen: `index.html`, `app.js`, `app.css`, `rom.js` (flere telefoner), `bibliotek/`, `fx.js` (konfetti), `sw.js` (offline), `manifest.webmanifest`, `ikoner/`, `data/produkter.json` |
+| `scraper/` | `prisjakt.py` (portert fra PC-versjonen), `bildefilter.py` (rydder bildene), `bygg_data.py` som lager datasettet og `varsle.py` (sier fra når prisene stopper) |
+| `tests/` | `test_prisjakt.py` og `test_varsling.py` (uten nett), `e2e/` nettlesertester på iPhone SE, iPhone 13, Android, iPad stående/liggende og PC |
 
 ## Rettet i forhold til PC-versjonen
 - **Tilbud uten fraktinfo felte hele varen.** Prisjakt skriver `"$undefined"` når et felt mangler. Ett slikt tilbud krasjet `_beste_tilbud`, og varen ble hoppet over i stillhet. Nå hoppes bare det ene tilbudet over. Samme retting bør inn i `prisjakt.py` på PC.
@@ -82,6 +95,6 @@ npm test                      # Python-tester + nettlesertester (ca. 1 min)
 - **Tilbudsnavnet** («Tilbudet gjelder») renses for pris og kampanjetekst, som produktnavnet.
 
 ## Kjente begrensninger
-- Prisjakt har ikke åpent API. Hentingen leser produktsidene deres og kan slutte å virke hvis sidene endres. Bruksvilkårene deres bør sjekkes før appen deles bredt. Hentingen skjer én gang i døgnet, med pause mellom forespørslene.
-- Prisene er fra morgenen samme dag. Tidspunktet står ved hver vare, og fasiten lenker til tilbudet og Prisjakt for å sjekke dagens pris.
+- **Prisjakt avviser automatisk henting (HTTP 403) siden 23. desember 2026**, så prisene er fra 22. desember til en avtale er på plass. Skriptet oppgir ærlig at det er et skript, og slutter å spørre etter tre avvisninger på rad. Se [docs/prisjakt-tilgang.md](docs/prisjakt-tilgang.md) for søknadsutkast og neste steg.
+- Prisene er fra siste vellykkede henting. Tidspunktet står ved hver vare, og fasiten lenker til tilbudet og Prisjakt for å sjekke dagens pris.
 - Faste spillere og statistikk ligger i nettleseren på hver enhet og deles ikke mellom enheter.
