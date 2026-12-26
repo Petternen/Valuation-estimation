@@ -29,6 +29,8 @@ jobs:
 
   prisjakt:
     name: Prisjakt svarer fra GitHub
+    # Bare når noen ber om det: Prisjakt avviser oss, og den daglige kjøringen melder fra i en egen sak
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
