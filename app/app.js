@@ -12,7 +12,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DATO = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' });
   const TID = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit' });
-  const datotid = iso => { const d = new Date(iso); return isNaN(d) ? String(iso || '') : `${DATO.format(d)} kl. ${TID.format(d)}`; };
+  const datotid = iso => { const d = new Date(iso); return isNaN(d) ? esc(iso || '') : `${DATO.format(d)} kl. ${TID.format(d)}`; };
   const nokkel = n => String(n).toLocaleLowerCase('nb').trim();
   const lik = (a, b) => nokkel(a) === nokkel(b);
   const tilfeldig = l => l[Math.floor(Math.random() * l.length)];
@@ -39,7 +39,7 @@
   const IKON = {
     v: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
     h: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
-    x: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    x: '<svg viewBox="0 0 24 24" class="kryss" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     oye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     lukketOye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
     merke: '<svg viewBox="0 0 64 64" class="merke-stor" aria-hidden="true"><use href="#ikon-merke"/></svg>',
@@ -70,7 +70,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       DATA = await r.json();
     } catch (e) {
-      vis(`<div class="laster"><div class="kort" style="max-width:440px">${IKON.merke}<h1 style="margin-top:12px">Fikk ikke hentet varene</h1>
+      vis(`<div class="laster"><div class="kort">${IKON.merke}<h1>Fikk ikke hentet varene</h1>
         <p class="dempet">Sjekk nettforbindelsen og prøv igjen. (${esc(e.message)})</p>
         <button class="knapp" data-act="last-pa-nytt">Prøv igjen</button></div></div>`);
       return;
@@ -98,7 +98,10 @@
     if (h.startsWith('bli-med')) return visBliMed(h.split('/')[1]);
     if (G) forlatRom(false);
     if (h === 'spill' && S && !S.ferdig && S.runder.length) return visRunde();
-    if (h === 'resultat' && S && S.runder.some(r => r.fasit)) return visResultat();
+    if (h === 'resultat' && S && S.runder.some(r => r.fasit)) {
+      if (!S.ferdig && S.runder.length && !aktiv().fasit) { history.replaceState(null, '', '#/spill'); return visRunde(); }
+      return visResultat();
+    }
     if (h.startsWith('statistikk')) return visStatistikk(h.includes('historikk') ? 'historikk' : 'toppliste');
     return visOppsett();
   }
@@ -106,12 +109,17 @@
     if (location.hash === '#/' + h || (!h && !location.hash)) rute(); else location.hash = '#/' + h;
   }
   addEventListener('hashchange', () => { rute(); scrollTo(0, 0); });
-  BRED.addEventListener?.('change', () => { if (DATA) rute(); });
+  BRED.addEventListener?.('change', () => {
+    if (!DATA) return;
+    const felt = ['#gjett-inp', '#ny-spiller'].map(sel => [sel, $(sel)?.value]);
+    rute();
+    for (const [sel, v] of felt) if (v && $(sel)) $(sel).value = v;
+    tilpassTall();
+  });
 
   function vis(html, midt = '') {
     const m = $('#skjerm');
     m.innerHTML = html;
-    m.firstElementChild?.classList.add('inn');
     $('#topp-midt').innerHTML = midt;
     $$('[data-galleri]', m).forEach(kobleGalleri);
   }
@@ -152,7 +160,7 @@
     }).join('');
 
     vis(`<div class="oppsett">
-      <div class="velkommen full"><h1>Gjett <span>prisen!</span></h1>
+      <div class="velkommen full"><h1>Gjett prisen</h1>
         <p>Ekte varer fra norske nettbutikker. Nærmest totalpris vinner runden.</p></div>
       ${pagaende ? `<div class="kort full fortsett">
         <div><strong>Spillet pågår</strong><div class="dempet liten">Runde ${S.runder.length} av ${Math.max(S.antall, S.runder.length)} · ${esc(S.spillere.map(s => s.navn).join(', '))}</div></div>
@@ -163,20 +171,20 @@
         <section class="kort rom-kort" id="rom-kort" aria-labelledby="h-rom">${romKortHTML()}</section>
         <section class="kort" aria-labelledby="h-spillere">
           <div class="kort-topp"><h2 id="h-spillere">${V ? 'Hvem spiller på denne skjermen?' : 'Hvem spiller?'}</h2><small>${P.valgt.length} valgt</small></div>
-          ${spillerChips ? `<div class="chips" style="margin-bottom:14px">${spillerChips}</div>` : `<p class="dempet" style="margin:0 0 12px">Skriv inn navnene på dem som skal spille. Faste spillere huskes på denne enheten.</p>`}
+          ${spillerChips ? `<div class="chips spillere">${spillerChips}</div>` : `<p class="dempet">Skriv inn navnene på dem som skal spille. Faste spillere huskes på denne enheten.</p>`}
           <form class="rad" data-form="ny-spiller" autocomplete="off">
             <input class="felt" id="ny-spiller" maxlength="24" placeholder="${P.gjest ? 'Navn på gjest' : 'Nytt navn'}" aria-label="Navn på spiller" enterkeyhint="done" autocapitalize="words">
             <button class="knapp hvit">Legg til</button>
           </form>
-          <div class="rad" style="justify-content:space-between;flex-wrap:wrap">
+          <div class="rad spredt">
             <label class="bryter"><input type="checkbox" id="gjest" ${P.gjest ? 'checked' : ''}> Gjest – telles ikke i topplisten</label>
             ${P.faste.length ? `<button class="lenke" data-act="rediger-faste">${P.redigerer ? 'Ferdig' : 'Rediger faste'}</button>` : ''}
           </div>
-          ${P.redigerer ? `<div class="chips" style="margin-top:8px">${P.faste.map(n => `<button class="chip liten-chip slett" data-act="slett-fast" data-navn="${esc(n)}" aria-label="Fjern ${esc(n)}">${esc(n)} ${IKON.x}</button>`).join('')}</div>
-            <p class="dempet liten" style="margin:8px 0 0">Trykk på et navn for å fjerne det fra listen. Tidligere resultater beholdes i statistikken.</p>` : ''}
+          ${P.redigerer ? `<div class="chips">${P.faste.map(n => `<button class="chip liten-chip slett" data-act="slett-fast" data-navn="${esc(n)}" aria-label="Fjern ${esc(n)}">${esc(n)} ${IKON.x}</button>`).join('')}</div>
+            <p class="dempet liten">Trykk på et navn for å fjerne det fra listen. Tidligere resultater beholdes i statistikken.</p>` : ''}
         </section>
         <section class="kort" aria-labelledby="h-runder">
-          <div class="kort-topp" style="margin:0"><div><h2 id="h-runder">Runder</h2><small>Kan utvides underveis</small></div>
+          <div class="kort-topp"><div><h2 id="h-runder">Runder</h2><small>Kan utvides underveis</small></div>
             <div class="stepper">
               <button data-act="antall" data-d="-1" aria-label="Færre runder">−</button>
               <output class="tall" aria-live="polite">${P.antall}</output>
@@ -205,9 +213,9 @@
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const installert = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!ios || installert || lager.hent('ios-hint-lukket', false)) return '';
-    return `<div class="melding info rad" style="align-items:flex-start">
-      <div style="flex:1">Legg Prisgjett på Hjem-skjermen: trykk <strong>Del</strong> og velg <strong>Legg til på Hjem-skjerm</strong>.</div>
-      <button class="ikonknapp" data-act="lukk-ios-hint" aria-label="Lukk tips" style="width:36px;height:36px">${IKON.x}</button></div>`;
+    return `<div class="melding info rad ios-hint">
+      <div>Legg Prisgjett på Hjem-skjermen: trykk <strong>Del</strong> og velg <strong>Legg til på Hjem-skjerm</strong>.</div>
+      <button class="ikonknapp" data-act="lukk-ios-hint" aria-label="Lukk tips">${IKON.x}</button></div>`;
   }
 
   function leggTilSpiller(navn) {
@@ -242,6 +250,20 @@
     return p;
   }
 
+  // Gjettefeltet krymper skriften når tallet ikke får plass (smale telefoner, brede reserveskrifter)
+  function tilpassTall(inp = $('#gjett-inp')) {
+    if (!inp) return;
+    inp.style.fontSize = '';
+    let px = parseFloat(getComputedStyle(inp).fontSize);
+    while (inp.scrollWidth > inp.clientWidth && px > 12) { px -= 1; inp.style.fontSize = px + 'px'; }
+  }
+
+  // Finnes det flere varer i spillets kategorier som ikke er brukt i dette spillet?
+  const flereVarer = () => {
+    const brukt = new Set(S.runder.map(r => r.prod.id));
+    return S.kategorier.some(k => (PER_KAT[k] || []).some(p => !brukt.has(p.id)));
+  };
+
   function startSpill() {
     const kat = valgteKategorier();
     const fjerne = V ? V.spillere.map(v => ({ navn: v.navn, fast: v.fast, fjern: true })) : [];
@@ -251,7 +273,8 @@
       id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       start: new Date().toISOString(),
       spillere: [...P.valgt.map(v => ({ navn: v.navn, fast: v.fast })), ...fjerne], rom: V?.kode,
-      kategorier: kat, antall: P.antall, runder: [], ferdig: false,
+      kategorier: kat, runder: [], ferdig: false,
+      antall: Math.max(1, Math.min(P.antall, kat.reduce((n, k) => n + (PER_KAT[k] || []).length, 0))),
     };
     if (!nyRunde()) return;
     gaa('spill');
@@ -283,31 +306,30 @@
   }
 
   /** Runden slik denne enheten ser den. Gjester i et rom får den tilsendt fra verten. */
-  const minRunde = () => ({ nr: S.runder.length, antall: S.antall, fasit: aktiv().fasit, spillere: S.spillere });
-
-  function rundeMerke({ nr, antall, fasit } = minRunde()) {
-    const totalt = Math.max(antall, nr);
-    const prikker = totalt <= 10 ? `<span class="prikkrekke" aria-hidden="true">${Array.from({ length: totalt }, (_, i) =>
-      `<i class="${i < nr - 1 || (i === nr - 1 && fasit) ? 'ferdig' : i === nr - 1 ? 'na' : ''}"></i>`).join('')}</span>` : '';
-    return `<span class="runde-merke">${prikker}<span>Runde ${nr}<span class="dempet"> av ${totalt}</span></span></span>`;
-  }
+  const minRunde = () => ({ nr: S.runder.length, antall: S.antall, spillere: S.spillere });
+  const rundeMerke = ({ nr, antall } = minRunde()) =>
+    `<span class="runde-merke">Runde ${nr}<span class="dempet"> av ${Math.max(antall, nr)}</span></span>`;
 
   function leveringstid(d) {
     if (!d || typeof d !== 'object') return '';
-    return d.min === d.max ? `${d.min} ${d.min === 1 ? 'dag' : 'dager'}` : `${d.min}–${d.max} dager`;
+    const [a, b] = [esc(d.min), esc(d.max)];
+    return a === b ? `${a} ${a === '1' ? 'dag' : 'dager'}` : `${a}–${b} dager`;
   }
+
+  // Prisjakt oppgir fraktmetoden som engelske koder
+  const FRAKTMETODE = { ServicePoint: 'hentested', InStorePickup: 'hent i butikk', Home: 'hjemlevering', Mailbox: 'postkassen', PackageLocker: 'pakkeboks' };
 
   /** Samme vilkår som PC-versjonen viser før man gjetter. */
   function vilkarHTML(p) {
     const t = p.tilbud || {};
     const frakt = t.frakt > 0 ? `Inkludert i prisen (${kr(t.frakt)} lagt til varens pris)` : 'Fri frakt, ingen fraktkostnad lagt til';
-    const fraktDetaljer = [t.fraktmetode, t.transportor].filter(Boolean).map(esc).join(' · ');
+    const fraktDetaljer = [FRAKTMETODE[t.fraktmetode] || t.fraktmetode, t.transportor].filter(Boolean).map(esc).join(' · ');
     const lev = leveringstid(t.leveringsdager);
     const rader = [
       ['Butikk', `<strong>${esc(t.butikk || 'Ukjent')}</strong>${t.butikkvurdering ? ` <span class="stjerner">★ ${NF1.format(t.butikkvurdering)}</span>` : ''}<br><span class="dempet liten">Bestilles via nettsiden deres, funnet på Prisjakt</span>`],
-      ['Mva', '<span class="ok">Inkludert 25 % merverdiavgift</span>'],
+      ['Mva', 'Inkludert 25 % merverdiavgift'],
       ['Frakt', frakt + (fraktDetaljer ? ` · ${fraktDetaljer}` : '') + (lev ? ` · leveringstid ${lev}` : '')],
-      ['Pris', '<span class="ok">Ordinær pris, <u>uten</u> rabatt, kampanje eller kupong</span>'],
+      ['Pris', 'Ordinær pris, uten rabatt, kampanje eller kupong'],
       ['Tilstand', 'Ny vare, på lager'],
       ['Når', `Prisen ble hentet ${datotid(p.hentet)}`],
       ['Tilbudet gjelder', `<span class="liten">${esc(t.tilbudsnavn || p.navn)}</span>`],
@@ -315,9 +337,7 @@
     return `<section class="kort vilkar-kort" aria-label="Vilkår for prisen"><dl class="vilkar">${rader.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>`;
   }
 
-  function produktHode(p) {
-    return `<div class="produkt-hode"><h1>${esc(p.navn)}</h1></div>`;
-  }
+  const produktHode = p => `<div class="produkt-hode"><h1>${esc(p.navn)}</h1><p class="dempet">${esc(KATNAVN[p.kategori])}</p></div>`;
 
   function visRunde() {
     const r = aktiv();
@@ -328,7 +348,7 @@
 
   function visGjetting(p, merke) {
     vis(`<div class="runde">
-      <div class="venstre">${galleriHTML(p.bilder || [], p.navn, KATNAVN[p.kategori])}</div>
+      <div class="venstre">${galleriHTML(p.bilder || [], p.navn)}</div>
       <div class="hoyre">
         ${produktHode(p)}
         ${vilkarHTML(p)}
@@ -339,7 +359,7 @@
 
   const levertHTML = (spillere, harGjettet, na) => `<div class="levert">${spillere.map(s => {
     const ja = harGjettet(s.navn);
-    return `<span class="${ja ? 'ja' : na && lik(na, s.navn) ? 'na' : ''}">${ja ? '✓ ' : ''}${esc(s.navn)}${s.fjern ? ' <i aria-hidden="true">📱</i>' : ''}</span>`;
+    return `<span class="${ja ? 'ja' : na && lik(na, s.navn) ? 'na' : ''}">${ja ? '✓ ' : ''}${esc(s.navn)}</span>`;
   }).join('')}</div>`;
 
   const gjettSkjema = navn => `<form class="gjett-skjema" data-form="gjett" autocomplete="off">
@@ -361,14 +381,14 @@
     if (!panel || r.fasit) return;
     const flere = S.spillere.length > 1, lokale = S.spillere.filter(s => !s.fjern), venter = mangler(r);
     const levert = flere ? levertHTML(S.spillere.filter(s => !s.borte), n => r.gjett.some(g => lik(g.navn, n)), neste?.navn) : '';
-    const angre = r.gjett.some(g => !erFjern(g.navn)) ? `<button class="lenke" data-act="angre" style="justify-self:start">Angre forrige gjetning</button>` : '';
+    const angre = r.gjett.some(g => !erFjern(g.navn)) ? `<button class="lenke" data-act="angre">Angre forrige gjetning</button>` : '';
     if (neste) {
       const nr = lokale.findIndex(s => s === neste) + 1;
       panel.innerHTML = `
         <div class="tur"><div class="tur-navn"><span>${esc(neste.navn)}</span>, hva er prisen?</div>
           ${lokale.length > 1 ? `<div class="tur-teller">${nr} av ${lokale.length}</div>` : ''}</div>
         ${gjettSkjema(neste.navn)}
-        <p class="dempet liten" id="gjett-hjelp" style="margin:-4px 0 0">Totalpris: vare + frakt, inkl. mva.${flere ? ' Ikke la de andre se skjermen.' : ''}</p>
+        <p class="dempet liten" id="gjett-hjelp">Totalpris: vare + frakt, inkl. mva.${flere ? ' Ikke la de andre se skjermen.' : ''}</p>
         ${levert}${angre}`;
       // På mobil åpner fokus tastaturet – gjør det bare når en spiller nettopp har låst inn, eller på store skjermer
       if (fokus || bred()) $('#gjett-inp').focus({ preventScroll: !fokus });
@@ -376,11 +396,11 @@
       panel.innerHTML = `
         <div class="tur"><div class="tur-navn">Venter på ${esc(venter.map(s => s.navn).join(', '))} …</div></div>
         ${levert}
-        <button class="lenke" data-act="uten-dem" style="justify-self:start">Vis prisen uten å vente</button>${angre}`;
+        <button class="lenke" data-act="uten-dem">Vis prisen uten å vente</button>${angre}`;
     } else {
       const auto = S.spillere.some(s => s.fjern && !s.borte);
       panel.innerHTML = `
-        <div class="tur"><div class="tur-navn">Alle har gjettet!</div></div>
+        <div class="tur"><div class="tur-navn">Alle har gjettet</div></div>
         ${levert}
         <button class="knapp gull stor${auto ? ' teller-ned' : ''}" data-act="fasit" id="hoved">Vis riktig pris <kbd>Enter</kbd></button>
         ${angre}`;
@@ -406,7 +426,7 @@
     const tall = tallFra(verdi);
     const feil = $('#gjett-feil');
     if (!(tall > 0) || tall > 10000000) {
-      feil.textContent = 'Skriv inn et gyldig beløp over 0.'; feil.hidden = false;
+      feil.textContent = 'Skriv inn et gyldig beløp over 0'; feil.hidden = false;
       const f = $('.kr-felt'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
       $('#gjett-inp').focus();
       return;
@@ -424,12 +444,12 @@
     const p = r.prod, t = p.tilbud || {}, { nr, antall, spillere } = m;
     const liste = beregn(r);
     const vinnere = liste.filter(g => g.vinner);
-    const siste = nr >= antall;
+    const siste = nr >= antall || (!m.gjest && !flereVarer());
     const overskrift = !vinnere.length ? 'Ingen gjetninger'
-      : spillere.length === 1 ? (Math.round(liste[0].abs) === 0 ? 'Helt riktig!' : `${pst(liste[0].pst)} unna`)
-      : vinnere.length > 1 ? `Delt seier: ${esc(vinnere.map(v => v.navn).join(' og '))}` : `${esc(vinnere[0].navn)} vinner runden!`;
+      : spillere.length === 1 ? (Math.round(liste[0].abs) === 0 ? 'Helt riktig' : `${pst(liste[0].pst)} unna`)
+      : vinnere.length > 1 ? `Delt seier: ${esc(vinnere.map(v => v.navn).join(' og '))}` : `${esc(vinnere[0].navn)} vinner runden`;
     vis(`<div class="runde fasitvisning">
-      <div class="venstre">${galleriHTML(p.bilder || [], p.navn, KATNAVN[p.kategori])}${bred() ? vilkarHTML(p) : ''}</div>
+      <div class="venstre">${galleriHTML(p.bilder || [], p.navn)}${bred() ? vilkarHTML(p) : ''}</div>
       <div class="hoyre">
         ${produktHode(p)}
         <section class="kort fasit" aria-live="polite">
@@ -439,20 +459,20 @@
         </section>
         <section class="kort resultatkort" aria-label="Resultat for runden">
           <div class="kort-topp"><h2>${overskrift}</h2></div>
-          <ol class="rangering">${liste.map((g, i) => `<li class="${g.vinner ? 'vinner' : ''}" style="--d:${0.35 + i * 0.12}s">
-            <span class="plass">${g.vinner && spillere.length > 1 ? '🏆' : g.plass}</span><span class="navn">${esc(g.navn)}</span><span class="gjett tall">${kr(g.tall)}</span>
+          <ol class="rangering">${liste.map(g => `<li class="${g.vinner ? 'vinner' : ''}">
+            <span class="plass">${g.plass}</span><span class="navn">${esc(g.navn)}</span><span class="gjett tall">${kr(g.tall)}</span>
             <span class="avvik"><span class="stolpe"><i style="width:${Math.max(4, 100 - Math.min(g.pst, 100))}%"></i></span>
-              <span class="tall">${Math.round(g.abs) === 0 ? 'Helt riktig!' : `${g.avvik < 0 ? '−' : '+'}${kr(g.abs)} · ${pst(g.pst)}`}</span></span>
+              <span class="tall">${Math.round(g.abs) === 0 ? 'Helt riktig' : `${g.avvik < 0 ? '−' : '+'}${kr(g.abs)} · ${pst(g.pst)}`}</span></span>
           </li>`).join('')}</ol>
         </section>
         ${bred() ? '' : vilkarHTML(p)}
         <div class="lenker">
-          ${t.url ? `<a class="lenke" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Tilbudet hos ${esc(t.butikk || 'butikken')} ↗</a>` : ''}
+          ${/^https?:\/\//i.test(t.url || '') ? `<a class="lenke" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Tilbudet hos ${esc(t.butikk || 'butikken')} ↗</a>` : ''}
           ${p.prisjakt_url ? `<a class="lenke" href="${esc(p.prisjakt_url)}" target="_blank" rel="noopener noreferrer">Se på Prisjakt ↗</a>` : ''}
         </div>
         <div class="handlinger${siste && !m.gjest ? ' to' : ''}">
-          ${m.gjest ? '<p class="melding" style="text-align:center;margin:0">Verten starter neste runde.</p>' : siste
-            ? `<button class="knapp hvit" data-act="en-til">+ Én runde til</button>
+          ${m.gjest ? '<p class="melding beskjed">Verten starter neste runde.</p>' : siste
+            ? `${flereVarer() ? '<button class="knapp hvit" data-act="en-til">+ Én runde til</button>' : '<p class="dempet liten tomt-for-varer">Ingen flere varer i de valgte kategoriene.</p>'}
                <button class="knapp" data-act="ferdig" id="hoved">Se resultat <kbd>Enter</kbd></button>`
             : `<button class="knapp stor" data-act="neste" id="hoved">Neste runde <kbd>Enter</kbd></button>`}
         </div>
@@ -474,13 +494,8 @@
 
   function feirFasit(r) {
     scrollTo({ top: 0, behavior: 'auto' });
-    const pris = $('.fasit .pris');
-    tellOpp(pris);
-    if (pris) setTimeout(() => {
-      const b = pris.getBoundingClientRect();
-      window.fx?.dryss(b.left + b.width / 2, b.top + b.height / 2, { n: 34 });
-      if (beregn(r).some(g => g.abs / r.prod.totalpris < 0.05)) window.fx?.konfetti(90); // under 5 % unna
-    }, 350);
+    tellOpp($('.fasit .pris'));
+    if (beregn(r).some(g => g.pst < 5)) setTimeout(() => window.fx?.konfetti(90), 350);
   }
 
   function tellOpp(el) {
@@ -553,10 +568,9 @@
     const solo = spillere.length < 2;
     const overskrift = solo ? `${esc(per[0]?.navn || '')}: ${per[0] ? pst(per[0].snitt) : ''} unna i snitt`
       : vinnere.length > 1 ? `Uavgjort: ${esc(vinnere.map(v => v.navn).join(' og '))}`
-      : vinnere.length ? `${esc(vinnere[0].navn)} vinner!` : 'Ingen vinner denne gangen';
-    vis(`<div class="stabel" style="max-width:760px">
+      : vinnere.length ? `${esc(vinnere[0].navn)} vinner` : 'Ingen vinner denne gangen';
+    vis(`<div class="stabel smal">
       <section class="kort seier">
-        <div class="pokal" aria-hidden="true">${solo ? '🎯' : '🏆'}</div>
         <h1>${overskrift}</h1>
         <p>Sluttresultat etter ${spill.runder.length} ${spill.runder.length === 1 ? 'runde' : 'runder'}</p>
       </section>
@@ -567,18 +581,18 @@
             <td>${x.seire}</td><td>${pst(x.snitt)}</td><td>${pst(x.beste)}</td></tr>`).join('')}</tbody>
         </table></div>
       </section>
-      <section class="kort"><h2 style="margin-bottom:4px">Rundene</h2>
+      <section class="kort"><h2>Rundene</h2>
         <ul class="historikk">${spill.runder.map((r, i) => rundeLinje({ navn: r.prod.navn, bilde: (r.prod.bilder || [])[0], totalpris: r.prod.totalpris, butikk: r.prod.tilbud?.butikk, gjett: r.gjett }, i)).join('')}</ul>
       </section>
-      ${gjest ? `<p class="melding" style="text-align:center;margin:0">Bli på siden. Neste spill dukker opp her når verten starter.</p>
-      <button class="lenke" data-act="forlat-rom" style="justify-self:center">Forlat rommet</button>` : `<div class="handlinger to">
-        <button class="knapp hvit" data-act="en-til">+ Én runde til</button>
+      ${gjest ? `<p class="melding beskjed">Bli på siden. Neste spill dukker opp her når verten starter.</p>
+      <button class="lenke" data-act="forlat-rom">Forlat rommet</button>` : `<div class="handlinger${flereVarer() ? ' to' : ''}">
+        ${flereVarer() ? '<button class="knapp hvit" data-act="en-til">+ Én runde til</button>' : ''}
         <button class="knapp" data-act="spill-igjen" id="hoved">Spill igjen <kbd>Enter</kbd></button>
       </div>
-      <button class="lenke" data-act="til-oppsett" style="justify-self:center">Endre spillere eller kategorier</button>`}
+      <button class="lenke" data-act="til-oppsett">Endre spillere eller kategorier</button>`}
     </div>`, '<span class="runde-merke">Resultat</span>');
     $('#hoved')?.focus({ preventScroll: true });
-    if (!solo && vinnere.length) setTimeout(() => window.fx?.konfetti(160), 250);
+    if (!solo && vinnere.length) setTimeout(() => window.fx?.konfetti(90), 250);
   }
 
   function rundeLinje(r, i) {
@@ -597,21 +611,21 @@
       const t = toppliste();
       innhold = t.length ? `<div class="tabell-ramme"><table>
         <thead><tr><th>#</th><th>Spiller</th><th title="Spill vunnet">Spillseire</th><th title="Runder vunnet av spilt">Rundeseire</th><th>Spill</th><th>Snitt avvik</th><th>Beste treff</th></tr></thead>
-        <tbody>${t.map((x, i) => `<tr class="${i === 0 ? 'topp1' : ''}"><td>${i === 0 ? '🏆' : i + 1}</td><td class="navn">${esc(x.navn)}</td><td>${x.spillseire}</td><td>${x.rundeseire} / ${x.runder}</td><td>${x.spill}</td><td>${pst(x.snitt)}</td><td>${pst(x.beste)}</td></tr>`).join('')}</tbody>
-        </table></div><p class="dempet liten" style="margin:12px 0 0">Bare faste spillere. Et spill vinnes av den med flest rundeseire, og bare når minst to spiller.</p>`
-        : '<div class="tom"><span class="stor-emoji">🏆</span>Ingen resultater ennå. Spill en runde, så dukker topplisten opp her.</div>';
+        <tbody>${t.map((x, i) => `<tr class="${i === 0 ? 'topp1' : ''}"><td>${i + 1}</td><td class="navn">${esc(x.navn)}</td><td>${x.spillseire}</td><td>${x.rundeseire} / ${x.runder}</td><td>${x.spill}</td><td>${pst(x.snitt)}</td><td>${pst(x.beste)}</td></tr>`).join('')}</tbody>
+        </table></div><p class="dempet liten">Bare faste spillere. Et spill vinnes av den med flest rundeseire, og bare når minst to spiller.</p>`
+        : '<div class="tom">Ingen resultater ennå. Spill en runde, så dukker topplisten opp her.</div>';
     } else {
       innhold = hist.length ? `<ul class="historikk">${hist.map(spill => {
         const { vinnere } = spillSammendrag(spill);
         return `<li><details><summary>
           <span class="h-tittel">${spill.runder.length} ${spill.runder.length === 1 ? 'runde' : 'runder'} · ${esc(spill.spillere.map(s => s.navn).join(', '))}</span>
-          <span class="dempet liten">${vinnere.length ? '🏆 ' + esc(vinnere.map(v => v.navn).join(', ')) : ''}</span>
+          <span class="dempet liten">${vinnere.length ? 'Vinner: ' + esc(vinnere.map(v => v.navn).join(', ')) : ''}</span>
           <span class="h-meta">${datotid(spill.start)}</span></summary>
-          <ul style="padding:0;margin:0 0 8px">${spill.runder.map(rundeLinje).join('')}</ul></details></li>`;
-      }).join('')}</ul>` : '<div class="tom"><span class="stor-emoji">📜</span>Ingen spill lagret ennå.</div>';
+          <ul class="historikk">${spill.runder.map(rundeLinje).join('')}</ul></details></li>`;
+      }).join('')}</ul>` : '<div class="tom">Ingen spill lagret ennå.</div>';
     }
-    vis(`<div class="stabel" style="max-width:860px">
-      <div class="rad" style="justify-content:space-between;flex-wrap:wrap">
+    vis(`<div class="stabel">
+      <div class="rad spredt">
         <h1 class="side-tittel">Statistikk</h1>
         <div class="faner" role="tablist">
           <button role="tab" aria-selected="${fane === 'toppliste'}" data-act="fane" data-fane="toppliste">Toppliste</button>
@@ -619,7 +633,7 @@
         </div>
       </div>
       <section class="kort">${innhold}</section>
-      <p class="dempet liten" style="text-align:center;margin:0">Resultatene lagres på denne enheten. <kbd>Esc</kbd> tilbake</p>
+      <p class="dempet liten fotnote">Resultatene lagres på denne enheten.<span class="tastatur-hint"> <kbd>Esc</kbd> tilbake</span></p>
     </div>`);
   }
 
@@ -749,8 +763,8 @@
   }
 
   function romKortHTML() {
-    if (!V) return `<div class="kort-topp" style="margin:0"><div><h2 id="h-rom">Flere telefoner?</h2><small>Alle gjetter samtidig på hver sin skjerm</small></div>
-        <button class="knapp rosa" data-act="aapne-rom">Åpne rom <kbd>R</kbd></button></div>
+    if (!V) return `<div class="kort-topp"><div><h2 id="h-rom">Flere telefoner?</h2><small>Alle gjetter samtidig på hver sin skjerm</small></div>
+        <button class="knapp hvit" data-act="aapne-rom">Åpne rom <kbd>R</kbd></button></div>
       <button class="lenke" data-act="bli-med">Bli med i et rom <kbd>B</kbd></button>`;
     const status = { kobler: 'Åpner rommet …', 'uten-nett': 'Får ikke kontakt med nettet. Prøver igjen …' }[V.status];
     return `<div class="kort-topp"><h2 id="h-rom">Skann for å bli med</h2><button class="lenke" data-act="lukk-rom">Lukk rom</button></div>
@@ -759,10 +773,10 @@
           <button class="lenke" data-act="del-rom">Del lenke</button></div></div>
       <div id="rom-spillere" aria-live="polite">${romSpillereHTML(status)}</div>`;
   }
-  const romSpillereHTML = status => `${status ? `<p class="dempet" style="margin:10px 0 0">${status}</p>` : ''}
-    ${V.spillere.length ? `<div class="chips" style="margin-top:12px">${V.spillere.map(v => `<span class="chip" aria-pressed="${!!v.conn}">📱 ${esc(v.navn)}${v.conn ? '' : ' <span class="merke">frakoblet</span>'}
+  const romSpillereHTML = status => `${status ? `<p class="dempet">${status}</p>` : ''}
+    ${V.spillere.length ? `<div class="chips">${V.spillere.map(v => `<span class="chip" aria-pressed="${!!v.conn}">${esc(v.navn)}${v.conn ? '' : ' <span class="merke">frakoblet</span>'}
       <button class="x" data-act="kast-ut" data-navn="${esc(v.navn)}" aria-label="Fjern ${esc(v.navn)}">${IKON.x}</button></span>`).join('')}</div>`
-    : status ? '' : '<p class="dempet" style="margin:10px 0 0">Venter på den første spilleren …</p>'}`;
+    : status ? '' : '<p class="dempet">Venter på den første spilleren …</p>'}`;
 
   function tegnRomKort() {
     const el = $('#rom-spillere');
@@ -790,15 +804,15 @@
   }
 
   function visBliMedSkjema(kode = '', feil = '') {
-    vis(`<div class="stabel" style="max-width:480px">
-      <section class="kort"><h1 style="margin-bottom:14px">Bli med i spillet</h1>
+    vis(`<div class="stabel trang">
+      <section class="kort"><div class="kort-topp"><h1>Bli med i spillet</h1></div>
         <form data-form="bli-med" class="stabel" autocomplete="off">
           <label><span class="dempet liten">Romkode</span><input class="felt rom-felt" id="rom-kode" maxlength="7" value="${esc(kode)}" autocapitalize="characters" spellcheck="false" enterkeyhint="next"></label>
           <label><span class="dempet liten">Navnet ditt</span><input class="felt" id="rom-navn" maxlength="24" value="${esc(lager.hent('rom-navn', ''))}" autocapitalize="words" enterkeyhint="go"></label>
-          <p class="feil" id="rom-feil" role="alert" style="margin:0" ${feil ? '' : 'hidden'}>${esc(feil)}</p>
+          <p class="feil" id="rom-feil" role="alert" ${feil ? '' : 'hidden'}>${esc(feil)}</p>
           <button class="knapp stor" id="hoved">Bli med <kbd>Enter</kbd></button>
         </form></section>
-      <button class="lenke" data-act="til-oppsett" style="justify-self:center">Til forsiden</button></div>`);
+      <button class="lenke" data-act="til-oppsett">Til forsiden</button></div>`);
     $(kode ? '#rom-navn' : '#rom-kode').focus();
   }
 
@@ -865,17 +879,16 @@
     const nytt = na !== G.vist, forrige = G.vist; G.vist = na;
     if (nytt || tving || !t || t.fase === 'lobby') {
       if (!t || t.fase === 'lobby') {
-        vis(`<div class="stabel" style="max-width:480px"><section class="kort seier">${IKON.merke.replace('merke-stor', 'merke-stor rom-merke')}
-          <h1>${t ? `Du er med, ${esc(t.navn)}!` : 'Kobler til …'}</h1><p>${t ? 'Venter på at verten starter spillet.' : `Rom ${esc(G.kode)}`}</p>
-          ${t ? `<div style="display:grid;justify-content:center;margin-top:14px">${levertHTML(t.spillere, () => true)}</div>` : ''}</section>
-          <button class="lenke" data-act="forlat-rom" style="justify-self:center">Forlat rommet</button></div>`, `<span class="runde-merke">Rom ${esc(G.kode)}</span>`);
-        if (!nytt) $('#skjerm').firstElementChild.classList.remove('inn');
+        vis(`<div class="stabel trang"><section class="kort seier">${IKON.merke.replace('merke-stor', 'merke-stor rom-merke')}
+          <h1>${t ? `Du er med, ${esc(t.navn)}` : 'Kobler til …'}</h1><p>${t ? 'Venter på at verten starter spillet.' : `Rom ${esc(G.kode)}`}</p>
+          ${t ? `<div class="rom-venter">${levertHTML(t.spillere, () => true)}</div>` : ''}</section>
+          <button class="lenke" data-act="forlat-rom">Forlat rommet</button></div>`, `<span class="runde-merke">Rom ${esc(G.kode)}</span>`);
       } else if (t.fase === 'gjett') {
         const skrevet = !nytt && $('#gjett-inp')?.value;
         if (nytt && forrige === `gjett|${t.id}|false`) { /* samme vare, bare panelet endres */ } else { visGjetting(t.prod, rundeMerke(t)); if (nytt) scrollTo(0, 0); }
-        $('#panel').innerHTML = harGjettet ? `<div class="tur"><div class="tur-navn">Låst inn!</div></div><p class="dempet" style="margin:0">Prisen vises når alle har gjettet.</p><div class="levert"></div>`
+        $('#panel').innerHTML = harGjettet ? `<div class="tur"><div class="tur-navn">Låst inn</div></div><p class="dempet panel-tekst">Prisen vises når alle har gjettet.</p><div class="levert"></div>`
           : `<div class="tur"><div class="tur-navn"><span>${esc(t.navn)}</span>, hva er prisen?</div></div>${gjettSkjema(t.navn)}
-            <p class="dempet liten" id="gjett-hjelp" style="margin:-4px 0 0">Totalpris: vare + frakt, inkl. mva.</p><div class="levert"></div>`;
+            <p class="dempet liten" id="gjett-hjelp">Totalpris: vare + frakt, inkl. mva.</p><div class="levert"></div>`;
         if (skrevet) $('#gjett-inp').value = skrevet;
         if (!harGjettet && bred()) $('#gjett-inp').focus({ preventScroll: true });
       } else if (t.fase === 'fasit') {
@@ -891,7 +904,7 @@
   function tegnGjestStatus() {
     $('#rom-status')?.remove();
     const tekst = { brutt: 'Mistet kontakten med verten. Kobler til igjen …', 'finnes-ikke': 'Finner ikke rommet. Sjekk koden, eller be verten åpne det igjen. Prøver på nytt …', 'uten-nett': 'Ingen nettforbindelse. Prøver igjen …' }[G?.status];
-    if (tekst) $('#skjerm').insertAdjacentHTML('afterbegin', `<div class="melding advarsel" id="rom-status" role="status" style="margin-bottom:12px">${tekst}</div>`);
+    if (tekst) $('#skjerm').insertAdjacentHTML('afterbegin', `<div class="melding advarsel" id="rom-status" role="status">${tekst}</div>`);
   }
 
   addEventListener('pagehide', () => { V?.linje.slipp(); G?.linje.slipp(); });
@@ -910,18 +923,15 @@
     return `src="${base}?width=800&amp;height=800" srcset="${BREDDER.map(w => `${base}?width=${w}&amp;height=${w} ${w}w`).join(', ')}" sizes="${sizes}"`;
   }
 
-  function galleriHTML(bilder, navn, kategori, sizes = GALLERI_SIZES) {
-    const merke = kategori ? `<span class="kategori-merke">${esc(kategori)}</span>` : '';
-    if (!bilder.length) return `<div class="galleri"><div class="spor"><figure><span style="color:#777">Ingen bilder</span></figure></div>${merke}</div>`;
+  function galleriHTML(bilder, navn, sizes = GALLERI_SIZES) {
+    if (!bilder.length) return `<div class="galleri"><div class="spor"><figure><span class="uten-bilde">Ingen bilder</span></figure></div></div>`;
     const flere = bilder.length > 1;
     return `<div class="galleri" data-galleri>
       <div class="spor">${bilder.map((b, i) => `<figure><img ${bildeKilde(b, sizes)} data-u="${esc(b)}" alt="${esc(navn)} – bilde ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" referrerpolicy="no-referrer" data-act="lysboks" data-i="${i}"></figure>`).join('')}</div>
       <button class="forstorr" data-act="forstorr" aria-label="Vis bildene i full størrelse">${IKON.forstorr}</button>
       ${flere ? `<button class="pil v" data-act="bilde" data-d="-1" aria-label="Forrige bilde" hidden>${IKON.v}</button>
         <button class="pil h" data-act="bilde" data-d="1" aria-label="Neste bilde">${IKON.h}</button>
-        <div class="prikker">${bilder.map((_, i) => `<i class="${i ? '' : 'aktiv'}"></i>`).join('')}</div>
         <span class="bildeteller tall">1/${bilder.length}</span>` : ''}
-      ${merke}
     </div>`;
   }
 
@@ -930,7 +940,6 @@
     const oppdater = () => {
       const n = $$('figure', spor).length;
       const i = Math.round(spor.scrollLeft / Math.max(1, spor.clientWidth));
-      $$('.prikker i', g).forEach((d, j) => d.classList.toggle('aktiv', j === i));
       const t = $('.bildeteller', g); if (t) t.textContent = `${Math.min(i + 1, n)}/${n}`;
       const v = $('.pil.v', g), h = $('.pil.h', g);
       if (v) v.hidden = i <= 0;
@@ -939,11 +948,9 @@
     spor.addEventListener('scroll', () => requestAnimationFrame(oppdater), { passive: true });
     $$('img', spor).forEach(img => img.addEventListener('error', () => {
       // Fjern bilder som ikke laster (f.eks. utgått lenke)
-      const idx = $$('figure', spor).indexOf(img.closest('figure'));
       img.closest('figure').remove();
-      $$('.prikker i', g)[idx]?.remove();
-      if (!$('figure', spor)) spor.innerHTML = '<figure><span style="color:#777">Bildet kunne ikke vises</span></figure>';
-      if ($$('figure', spor).length <= 1) $$('.pil, .prikker, .bildeteller', g).forEach(e => e.remove());
+      if (!$('figure', spor)) spor.innerHTML = '<figure><span class="uten-bilde">Bildet kunne ikke vises</span></figure>';
+      if ($$('figure', spor).length <= 1) $$('.pil, .bildeteller', g).forEach(e => e.remove());
       oppdater();
     }, { once: true }));
     g._bla = d => spor.scrollBy({ left: d * spor.clientWidth, behavior: reduserBevegelse ? 'auto' : 'smooth' });
@@ -953,7 +960,7 @@
     const g = img.closest('[data-galleri]');
     const bilder = $$('img', g).map(i => i.dataset.u);
     const i = $$('img', g).indexOf(img);
-    $('#lysboks-innhold').innerHTML = galleriHTML(bilder, img.alt.replace(/ – bilde \d+$/, ''), null, '100vw');
+    $('#lysboks-innhold').innerHTML = galleriHTML(bilder, img.alt.replace(/ – bilde \d+$/, ''), '100vw');
     const ny = $('#lysboks-innhold [data-galleri]');
     if (ny) { kobleGalleri(ny); $$('img', ny).forEach(x => { x.removeAttribute('data-act'); x.removeAttribute('loading'); }); $('.forstorr', ny)?.remove(); }
     $('#lysboks').showModal();
@@ -1001,7 +1008,7 @@
     avslutt: () => { if (S?.runder.some(r => r.fasit)) lagreHistorikk(); S = null; lager.fjern('spill'); kringkast(); behold(visOppsett); toast('Spillet er avsluttet'); },
     'vis-tall': el => {
       P.vis = !P.vis; lager.sett('vis-tall', P.vis);
-      const inp = $('#gjett-inp'); inp.classList.toggle('skjult', !P.vis);
+      const inp = $('#gjett-inp'); inp.classList.toggle('skjult', !P.vis); tilpassTall(inp);
       el.setAttribute('aria-pressed', P.vis); el.setAttribute('aria-label', P.vis ? 'Skjul tallene' : 'Vis tallene');
       el.innerHTML = P.vis ? IKON.oye : IKON.lukketOye; inp.focus();
     },
@@ -1029,10 +1036,17 @@
     'bli-med': () => gaa('bli-med'),
     'forlat-rom': () => { forlatRom(true); gaa(''); },
     fasit: () => visFasitNa(),
-    neste: () => { if (nyRunde()) { visRunde(); scrollTo(0, 0); } },
+    neste: () => {
+      if (nyRunde()) { visRunde(); scrollTo(0, 0); return; }
+      S.antall = S.runder.length; H.ferdig();   // tomt for varer: avslutt i stedet for å bli stående fast
+    },
     'en-til': () => {
-      S.antall = Math.max(S.antall, S.runder.length) + 1; S.ferdig = false;
-      if (nyRunde()) { if (location.hash === '#/spill') visRunde(); else gaa('spill'); scrollTo(0, 0); }
+      // En runde som ikke er avslørt ennå: fortsett den i stedet for å legge til en ny
+      if (S.runder.length && !aktiv().fasit) { S.ferdig = false; lagreS(); gaa('spill'); return; }
+      if (!nyRunde()) return;                       // nyRunde gir selv beskjed når varene er brukt opp
+      S.antall = Math.max(S.antall, S.runder.length); S.ferdig = false; lagreS();
+      if (location.hash === '#/spill') visRunde(); else gaa('spill');
+      scrollTo(0, 0);
     },
     ferdig: () => { S.ferdig = true; lagreS(); lagreHistorikk(); gaa('resultat'); },
     'spill-igjen': () => { P.valgt = S.spillere.filter(s => !s.fjern).map(({ navn, fast }) => ({ navn, fast })); lagreP(); startSpill(); },
@@ -1047,6 +1061,9 @@
     },
     'lukk-lysboks': () => $('#lysboks').close(),
     'lukk-ios-hint': el => { lager.sett('ios-hint-lukket', true); el.closest('.melding').remove(); },
+    tema: () => visTemavelger(),
+    'lukk-tema': () => $('#temavelger').close(),
+    'velg-tema': el => { velgTema(el.dataset.id); $('#temavelger').close(); },
   };
 
   // Gjengi på nytt uten å miste rulleposisjon og åpne kategorigrupper
@@ -1055,7 +1072,6 @@
     const apne = $$('.kategorigruppe').map(d => d.open);
     fn();
     $$('.kategorigruppe').forEach((d, i) => { if (apne[i] != null) d.open = apne[i]; });
-    $('#skjerm').firstElementChild?.classList.remove('inn');
     scrollTo(0, y);
   }
 
@@ -1079,8 +1095,31 @@
   });
 
   document.addEventListener('input', e => {
-    if (e.target.id === 'gjett-inp') { const f = $('#gjett-feil'); if (f) f.hidden = true; }
+    if (e.target.id === 'gjett-inp') { const f = $('#gjett-feil'); if (f) f.hidden = true; tilpassTall(e.target); }
   });
+
+  // ---------- Temaer (Hallmark) ----------
+  function visTemavelger() {
+    const T = window.TEMAER;
+    if (!T) return;
+    T.lastAlleFonter();
+    const naa = T.hent();
+    $('#temaliste').innerHTML = T.LISTE.map(t => `<button class="temavalg" role="radio" aria-checked="${t.id === naa}" tabindex="${t.id === naa ? 0 : -1}" data-act="velg-tema" data-id="${t.id}">
+        <span class="tema-prov" data-tema="${t.id}" aria-hidden="true">
+          <span class="tema-prov-tittel">Gjett prisen</span>
+          <span class="tema-prov-rad"><span class="tema-prov-knapp">Lås inn</span><span class="tema-prov-pris">1 299 kr</span></span>
+          <span class="tema-prov-kort"></span>
+        </span>
+        <span class="tema-navn">${esc(t.navn)}</span><span class="tema-beskr">${esc(t.beskr)}</span>
+      </button>`).join('');
+    const d = $('#temavelger');
+    if (!d.open) d.showModal();
+    $('#temaliste [aria-checked="true"]')?.focus();
+  }
+  function velgTema(id) {
+    window.TEMAER?.bruk(id, true);
+    $$('#temaliste .temavalg').forEach(b => { const v = b.dataset.id === id; b.setAttribute('aria-checked', v); b.tabIndex = v ? 0 : -1; });
+  }
 
   // ---------- Tastatur ----------
   document.addEventListener('keydown', e => {
@@ -1088,6 +1127,17 @@
     if ($('#lysboks').open) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { $('#lysboks [data-galleri]')?._bla(e.key === 'ArrowLeft' ? -1 : 1); e.preventDefault(); }
       return; // Esc lukker dialogen av seg selv
+    }
+    if ($('#temavelger').open) {
+      // Piltaster bytter tema med en gang (forhåndsvisning bak dialogen), Enter/Esc lukker
+      const valg = $$('#temaliste .temavalg');
+      const i = valg.findIndex(b => b.getAttribute('aria-checked') === 'true');
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (d && valg.length) {
+        const ny = valg[(i + d + valg.length) % valg.length];
+        velgTema(ny.dataset.id); ny.focus(); e.preventDefault();
+      }
+      return;
     }
     if (e.target.matches('input, textarea, select')) {
       if (e.key === 'Escape') e.target.blur();
@@ -1106,6 +1156,7 @@
     if (e.key === 'r' || e.key === 'R') { $('[data-act="aapne-rom"]')?.click(); return; }
     if (e.key === 'b' || e.key === 'B') { $('[data-act="bli-med"]')?.click(); return; }
     if (e.key === 't' || e.key === 'T') { gaa('statistikk'); return; }
+    if (e.key === 'u' || e.key === 'U') { visTemavelger(); e.preventDefault(); return; }
     if (e.key === 'Escape') {
       const h = location.hash;
       if (h.includes('statistikk') || h.includes('resultat')) history.length > 1 ? history.back() : gaa('');
@@ -1131,7 +1182,7 @@
   }
 
   // Krok for automatiske tester
-  window.__prisgjett = { get S() { return S; }, get P() { return P; }, get DATA() { return DATA; }, tallFra, beregn: r => beregn(r), spillSammendrag };
+  window.__prisgjett = { get S() { return S; }, get P() { return P; }, get DATA() { return DATA; }, tallFra, beregn, spillSammendrag };
 
   gjenaapneRom();
   lastData();

@@ -38,6 +38,7 @@ test('helt spill på tre telefoner: alle gjetter samtidig, prisen vises av seg s
   const [ola, per] = await Promise.all([bliMed(kode, 'Ola'), bliMed(kode, 'Per')]);
   await Promise.all([venterPaaStart(ola), venterPaaStart(per)]);
   assert.ok(await noHScroll(ola), 'venteskjerm');
+  assert.equal((await ola.locator('.rom-merke').boundingBox()).width, 72, 'logoen fyller ikke venteskjermen');
   await vert.click('[data-act=start]');
   await Promise.all([ola, per].map(p => p.waitForSelector('#gjett-inp')));
   const f = await fasit(vert);
@@ -47,7 +48,7 @@ test('helt spill på tre telefoner: alle gjetter samtidig, prisen vises av seg s
   // Verten skriver mens Ola låser inn: tallet til verten blir stående
   await vert.fill('#gjett-inp', '12');
   await gjettAlle(ola, f);
-  await ola.waitForSelector('text=Låst inn!');
+  await ola.waitForSelector('text=Låst inn');
   await vert.waitForSelector('.levert .ja:has-text("Ola")');
   assert.equal(await vert.inputValue('#gjett-inp'), '12');
   await gjettAlle(vert, f + 300);

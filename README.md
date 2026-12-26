@@ -1,8 +1,8 @@
-# 🏷️ Prisgjett – mobil og nettbrett
+# Prisgjett – mobil og nettbrett
 
 Gjett prisen på ekte varer fra norske nettbutikker. Nærmest totalpris vinner runden.
 Mobil- og nettbrettversjon av Prisgjett-appen på PC, med samme regler og prisvilkår.
-Utseendet bygger på Stjerneskolen (`claude-code-x`). Appen er en ren web-app (PWA): ingen bygging, den virker offline og kan installeres på telefon og nettbrett.
+Appen er en ren web-app (PWA): ingen bygging, den virker offline og kan installeres på telefon og nettbrett.
 
 **Appen:** https://petternen.github.io/Valuation-estimation/
 
@@ -22,6 +22,21 @@ Etter første åpning virker appen også uten nett. Da brukes prisene den hentet
 5. **Resultat:** flest rundeseire vinner spillet. Likt antall gir uavgjort.
 
 Under hvert produkt står de samme vilkårene som på PC: butikk, inkl. 25 % mva, frakt (beløp, metode, transportør, leveringstid), ordinær pris uten rabatt/kampanje/kupong, ny vare på lager, når prisen ble hentet og hva tilbudet gjelder.
+
+## Utseende (temaer)
+Trykk på paletten øverst (eller `U`) for å bytte utseende. Valget huskes på enheten.
+
+| Tema | Stil |
+|---|---|
+| **Hylleetikett** (standard) | Hvit flate, svart trykk og gul prislapp (Archivo). Gult brukes bare på gjettefeltet, fasiten og logoen |
+| **Stjernehimmel** | Lilla himmel, runde 3D-knapper (fra Stjerneskolen) |
+| **Carnival** | Skjermtrykt plakat: Big Shoulders-versaler, sennep og okseblod, hard blekkskygge |
+| **Hum** | Kremgult papir med korn, avrundet Chillax, kartongknapper som trykkes ned |
+| **Ultraviolet** | Lavendel og én fiolett, Outfit i små bokstaver, piller |
+| **Riso** | Risograf i to trommer: blått skriver, rosa fyller, aldri svart |
+| **Squeeze** | Markedsbod i skoggrønt, Gabarito, ferskenfargede knapper |
+
+De fem siste er hentet fra [Hallmark](https://github.com/Nutlope/hallmark) (MIT-lisens): farger (OKLCH), skrifttyper, radius, skygger og knappestil er tatt fra temafilene. Temaene ligger i `app/temaer.css`, og `app/temaer.js` setter temaet før siden tegnes og laster bare skrifttypene til temaet som brukes. Alle temaene er testet for kontrast (WCAG 4,5:1, 3:1 for stor tekst) gjennom et helt spill.
 
 ## Flere telefoner samtidig (rom)
 1. Trykk **Åpne rom** (`R`) på forsiden. Det kommer en QR-kode og en romkode på fem tegn.
@@ -55,7 +70,8 @@ Under hvert produkt står de samme vilkårene som på PC: butikk, inkl. 25 % mva
 ## Tastatur (nettbrett med tastatur / PC)
 | Skjerm | Taster |
 |---|---|
-| Oppsett | `N` nytt navn, `Enter` start, `F` fortsett pågående spill, `R` åpne rom, `B` bli med i rom, `T` statistikk |
+| Oppsett | `N` nytt navn, `Enter` start, `F` fortsett pågående spill, `R` åpne rom, `B` bli med i rom, `T` statistikk, `U` utseende |
+| Utseende | `←`/`→` bytter tema med en gang, `Enter` eller `Esc` lukker |
 | Gjetting | `0–9` begynner å skrive, `Enter` lås inn, `←`/`→` bilder, `Esc` ut av feltet |
 | Fasit | `Enter` neste runde / se resultat |
 | Resultat | `Enter` spill igjen |
@@ -85,7 +101,7 @@ npm test                      # Python-tester + nettlesertester (ca. 1 min)
 
 | Mappe | Innhold |
 |---|---|
-| `app/` | Selve appen: `index.html`, `app.js`, `app.css`, `rom.js` (flere telefoner), `bibliotek/`, `fx.js` (konfetti), `sw.js` (offline), `manifest.webmanifest`, `ikoner/`, `data/produkter.json` |
+| `app/` | Selve appen: `index.html`, `app.js`, `app.css`, `temaer.css` og `temaer.js` (utseende), `rom.js` (flere telefoner), `bibliotek/`, `fx.js` (konfetti), `sw.js` (offline), `manifest.webmanifest`, `ikoner/`, `data/produkter.json` |
 | `scraper/` | `prisjakt.py` (portert fra PC-versjonen), `bildefilter.py` (rydder bildene), `bygg_data.py` som lager datasettet og `varsle.py` (sier fra når prisene stopper) |
 | `tests/` | `test_prisjakt.py` og `test_varsling.py` (uten nett), `e2e/` nettlesertester på iPhone SE, iPhone 13, Android, iPad stående/liggende og PC |
 
