@@ -24,7 +24,7 @@ svg { display: block; }
 /* [hidden] skal alltid skjule, også elementer med egen display (f.eks. .ikonknapp) */
 [hidden] { display: none !important; }
 kbd {
-  font: var(--halvfet, 700) .7rem/1 var(--font-body); padding: 3px 8px; border-radius: 6px;
+  font: var(--halvfet, 700) .75rem/1 var(--font-body); padding: 3px 8px; border-radius: 6px;
   background: color-mix(in srgb, currentColor 10%, transparent); color: var(--ink-soft); border: 1px solid transparent;
 }
 @media (hover: none) and (pointer: coarse) { kbd, .tastatur-hint { display: none !important; } }
@@ -75,6 +75,8 @@ main {
 .oppsett > *, .runde > *, .runde > * > * { min-width: 0; }
 .kort-topp { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .kort-topp:last-child { margin-bottom: 0; }
+/* Trykkflaten på 40 px skal ikke gjøre raden høyere enn overskriften */
+.kort-topp > .lenke { margin-block: -8px; }
 .kort-topp small { color: var(--ink-soft); font-size: .9rem; font-weight: var(--halvfet, 700); }
 
 /* ── Knapper ── */
@@ -93,8 +95,10 @@ main {
 .knapp[disabled] { opacity: .5; pointer-events: none; }
 .lenke {
   background: none; border: 0; color: var(--ink-soft); font-weight: var(--halvfet, 700); text-decoration: underline; text-underline-offset: 3px;
-  min-height: 40px; padding: 4px 8px; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 4px 0; border-radius: 4px; display: inline-flex; align-items: center; gap: 8px;
 }
+.lenke:has(> kbd) { text-decoration: none; }
+.lenke:has(> kbd) > span { text-decoration: underline; text-underline-offset: 3px; }
 .lenke:hover { color: var(--ink); }
 
 /* ── Brikker ── */
@@ -107,10 +111,9 @@ main {
 .chip:active { transform: translateY(2px); }
 .chip[aria-pressed="true"] { background: var(--primary); color: var(--pa-primary); box-shadow: var(--chip-valgt-skygge); }
 .chip.gjest[aria-pressed="true"] { background: var(--pink); box-shadow: 0 4px 0 var(--pink-d); }
-.chip .merke { font-size: .68rem; font-weight: var(--tung, 800); padding: 2px 8px; border-radius: 8px; background: rgba(255, 255, 255, .25); }
+.chip .merke { font-size: .75rem; font-weight: var(--tung, 800); padding: 2px 8px; border-radius: 8px; background: rgba(255, 255, 255, .25); }
 .chip .x { margin-right: -8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; border: 0; background: rgba(255, 255, 255, .2); color: inherit; padding: 0; }
 .chip.liten-chip { min-height: 40px; padding: 0 12px; font-size: .95rem; border-radius: calc(var(--chip-radius) - 2px); }
-.chip.alle { background: var(--hvit); color: var(--primary-tekst); box-shadow: var(--chip-skygge); }
 .chip.slett { background: var(--slett-bg, #ffe3ea); color: var(--pink-d); box-shadow: var(--slett-skygge, 0 3px 0 #ffc2d3); }
 
 .felt {
@@ -130,7 +133,7 @@ main {
 .stepper button:active { transform: translateY(3px); box-shadow: var(--myk-trykk); }
 .stepper output { min-width: 56px; text-align: center; font-family: var(--font-display); font-size: 2rem; font-weight: var(--tung, 800); color: var(--primary-tekst); }
 
-.melding { padding: 12px 16px; border-radius: var(--knapp-radius); background: var(--melding-bg, rgba(255, 255, 255, .6)); color: var(--ink); font-size: .95rem; font-weight: 600; }
+.melding { padding: 12px 16px; border-radius: min(var(--knapp-radius), 16px); background: var(--melding-bg, rgba(255, 255, 255, .6)); color: var(--ink); font-size: .95rem; font-weight: 600; }
 .melding.advarsel { background: var(--varsel-bg); color: var(--varsel-tekst); box-shadow: inset 0 0 0 2px var(--yellow); }
 
 .ios-hint { align-items: flex-start; }
@@ -145,16 +148,18 @@ main {
 .velkommen { text-align: center; padding: 8px 8px 2px; }
 .velkommen h1 { font-size: clamp(2.3rem, 7vw, 3.6rem); color: var(--hode-farge); text-shadow: var(--hode-skygge); }
 .velkommen p { margin: 8px 0 0; font-size: 1.15rem; font-weight: var(--halvfet, 700); }
+.gruppe { position: relative; }
+.gruppe-alle { position: absolute; right: 0; top: 8px; z-index: 1; font-size: .95rem; }
 .kategorigruppe { border-top: 2px var(--linjestil, solid) var(--line); }
-.kategorigruppe:first-of-type { border-top: 0; }
-.kategorigruppe summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; font-family: var(--font-display); font-weight: var(--hode-vekt); text-transform: var(--hode-case); font-size: 1.1rem; }
+.gruppe:first-of-type .kategorigruppe { border-top: 0; }
+.kategorigruppe summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding-right: 84px; cursor: pointer; font-family: var(--font-display); font-weight: var(--hode-vekt); text-transform: var(--hode-case); font-size: 1.1rem; }
 .kategorigruppe summary::-webkit-details-marker { display: none; }
 .kategorigruppe summary::before {
   content: ""; width: 10px; height: 10px; border: solid var(--primary-tekst); border-width: 0 3px 3px 0;
-  transform: rotate(-45deg); transition: transform .16s var(--kurve); margin: 0 8px 0 2px; border-radius: 2px;
+  transform: rotate(-45deg); transition: transform .16s var(--kurve); margin: 0 4px 0 0; flex: none; border-radius: 2px;
 }
-.kategorigruppe[open] summary::before { transform: rotate(45deg); }
-.kategorigruppe summary .teller { margin-left: auto; padding: 2px 12px; border-radius: var(--pill); font-family: var(--font-body); text-transform: none; background: var(--soft); color: var(--ink-soft); font-size: .88rem; }
+.kategorigruppe[open] summary::before { transform: translateY(-3px) rotate(45deg); }
+.kategorigruppe summary .teller { margin-left: auto; padding: 2px 8px; border-radius: var(--pill); font-family: var(--font-body); text-transform: none; background: var(--soft); color: var(--ink-soft); font-size: .88rem; }
 .kategorigruppe .chips { padding: 0 0 16px; }
 .startlinje { position: sticky; bottom: 0; z-index: 5; padding: 12px 0 calc(8px + env(safe-area-inset-bottom)); }
 .startlinje .knapp { width: 100%; }
@@ -263,10 +268,19 @@ main {
 .rangering .navn { font-weight: var(--tung, 800); font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rangering .gjett { font-weight: var(--tung, 800); font-size: 1.1rem; text-align: right; }
 .rangering .avvik { grid-column: 2 / -1; display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: .9rem; font-weight: var(--halvfet, 700); }
-.rangering .stolpe { flex: 1; height: 10px; border-radius: 99px; background: var(--hvit); overflow: hidden; }
+.rangering .stolpe { flex: 1; min-width: 0; height: 10px; border-radius: 99px; background: var(--hvit); overflow: hidden; }
 .rangering .stolpe i { display: block; height: 100%; border-radius: 99px; background: var(--stolpe); }
 .rangering li.vinner .stolpe i { background: var(--stolpe-vinner); }
-.lenker { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; }
+/* Felles kolonner for alle radene, så stolpene er like lange og kan sammenlignes */
+@supports (grid-template-columns: subgrid) {
+  .rangering { grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 12px; }
+  .rangering li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .rangering .navn { grid-column: 2 / 4; }
+  .rangering .avvik { display: contents; }
+  .rangering .stolpe { grid-column: 2; }
+  .rangering .avvik > .tall { grid-column: 3 / -1; text-align: right; color: var(--ink-soft); font-size: .9rem; font-weight: var(--halvfet, 700); }
+}
+.lenker { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: center; }
 .handlinger { display: grid; gap: 12px; }
 .handlinger.to { grid-template-columns: 1fr 1fr; }
 .handlinger .knapp { width: 100%; }
@@ -363,7 +377,7 @@ tr.topp1 td:first-child { color: var(--yellow-d); font-weight: var(--tung, 800);
   .handlinger.to { grid-template-columns: 1fr; }
   .handlinger.to .knapp[data-act="en-til"] { order: 2; }
   th, td { padding: 8px 4px; font-size: .95rem; }
-  thead th { font-size: .7rem; letter-spacing: 0; white-space: normal; }
+  thead th { font-size: .75rem; letter-spacing: 0; white-space: normal; }
 }
 /* Fasit på smal skjerm: pris og plassering først, bildet etterpå */
 @media (max-width: 899px), (orientation: portrait) and (max-width: 1099px) {
@@ -398,7 +412,6 @@ tr.topp1 td:first-child { color: var(--yellow-d); font-weight: var(--tung, 800);
 .rom-qr { width: 152px; height: 152px; border-radius: min(var(--radius), 16px); background: #fff; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
 .rom-qr svg { width: 100%; height: 100%; }
 .rom-kode { font-size: 2.2rem; font-weight: var(--tung, 800); line-height: 1.1; letter-spacing: .08em; color: var(--primary-tekst); }
-.rom-inn .lenke { padding-left: 0; }
 .rom-felt { text-transform: uppercase; letter-spacing: .14em; }
 .rom-merke { width: 72px; height: 72px; margin: 0 auto 12px; }
 .rom-venter { display: grid; justify-content: center; margin-top: 16px; }

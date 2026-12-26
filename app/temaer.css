@@ -39,7 +39,7 @@
 [data-tema="hylle"] main { padding-top: 16px; }
 [data-tema="hylle"] .produkt-hode { padding: 0; }
 [data-tema="hylle"] .startlinje { background: #fff; }
-[data-tema="hylle"] .tema-prov-pris { background: var(--y-gul); border-radius: 4px; }
+.tema-prov[data-tema="hylle"] .tema-prov-pris { background: var(--y-gul); border-radius: 4px; }
 [data-tema="hylle"] .kort:not(.gjettepanel, .fasit, .seier, .laster *) { padding: 16px 0 8px; border-top: 2px solid var(--y-svart); border-radius: 0; }
 [data-tema="hylle"] .tabell-ramme { margin: 0; padding: 0; }
 [data-tema="hylle"] :is(.kategorigruppe, .vilkar div, .historikk > li, .h-runde) { border-top-width: 1px; }
@@ -62,7 +62,8 @@
 [data-tema="hylle"] button.chip[aria-pressed="false"]::before { content: "+"; width: .8em; text-align: center; }
 [data-tema="hylle"] .chip[aria-pressed="true"]::before { width: .8em; text-align: center; content: "✓"; }
 [data-tema="hylle"] .chip :is(.merke, .x) { background: var(--y-flate); border-radius: 4px; }
-[data-tema="hylle"] .chip.alle { box-shadow: none; text-decoration: underline; text-underline-offset: 3px; padding-left: 0; }
+/* Nesten alle de 76 kategoriene er valgt. Med svart ramme overdøver de «Start spill». */
+[data-tema="hylle"] .kategorigruppe .chip[aria-pressed="true"] { box-shadow: var(--chip-skygge); }
 [data-tema="hylle"] .chip.slett { color: var(--y-rod); }
 [data-tema="hylle"] .velkommen { text-align: left; padding: 0; }
 [data-tema="hylle"] .velkommen h1 { font-size: clamp(2.6rem, 9vw, 4.2rem); font-stretch: 75%; line-height: 1; letter-spacing: -.02em; }
@@ -390,7 +391,7 @@
 .temavelger-innhold > :is(.kort-topp, p) { margin: 0; }
 .temavelger-innhold { padding: 18px; display: grid; gap: 14px; }
 .temaliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42vw), 1fr)); gap: 10px; }
-.temavalg { display: grid; gap: 6px; padding: 8px; border: 0; border-radius: calc(var(--radius) * .6); background: var(--soft); color: var(--ink); text-align: left; cursor: pointer; }
+.temavalg { grid-row: span 3; display: grid; grid-template-rows: auto auto 1fr; grid-template-rows: subgrid; row-gap: 4px; padding: 8px; border: 0; border-radius: calc(var(--radius) * .6); background: var(--soft); color: var(--ink); text-align: left; cursor: pointer; }
 .temavalg[aria-checked="true"] { box-shadow: inset 0 0 0 3px var(--primary-tekst); }
 .temavalg .tema-navn { font-weight: 800; padding: 0 4px; }
 .temavalg .tema-beskr { font-size: .85rem; color: var(--ink-soft); padding: 0 4px 2px; }
@@ -400,4 +401,5 @@
 .tema-prov-knapp { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: var(--knapp-radius); background: var(--primary); color: var(--pa-primary); font: 800 .9rem/1.2 var(--font-display); text-transform: var(--hode-case); box-shadow: var(--knapp-skygge); }
 .tema-prov-pris { display: inline-block; padding: 2px 10px; border-radius: var(--pris-radius); background: var(--pris-bg); color: var(--pris-tekst); font: 800 .95rem/1.3 var(--font-display); }
 .tema-prov-kort { display: block; height: 10px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-[data-tema="carnival"] .tema-prov-knapp { border: 2px solid var(--c-blekk); }
+.tema-prov[data-tema="squeeze"] .tema-prov-pris { background: var(--s-kort); border-radius: 8px; }
+.tema-prov[data-tema="carnival"] .tema-prov-knapp { border: 2px solid var(--c-blekk); }
