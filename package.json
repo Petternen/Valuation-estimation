@@ -10,6 +10,7 @@
     "start": "cd app && python3 -m http.server 8000"
   },
   "devDependencies": {
+    "peer": "1.0.2",
     "playwright": "1.63.0"
   }
 }

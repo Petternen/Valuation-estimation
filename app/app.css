@@ -402,3 +402,20 @@ tr.topp1 td:first-child { color: var(--yellow-d); font-weight: 800; }
   .runde.fasitvisning .resultatkort { order: 3; } .runde.fasitvisning .handlinger { order: 4; }
   .runde.fasitvisning .galleri { order: 5; } .runde.fasitvisning .vilkar-kort { order: 6; } .runde.fasitvisning .lenker { order: 7; }
 }
+
+/* ── Rom: flere telefoner ── */
+.rom-inn { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; }
+.rom-qr { width: 150px; height: 150px; border-radius: 18px; background: #fff; overflow: hidden; box-shadow: inset 0 0 0 2px var(--line); }
+.rom-qr svg { width: 100%; height: 100%; }
+.rom-kode { font-size: 2.2rem; font-weight: 800; line-height: 1.1; letter-spacing: .08em; color: var(--primary); }
+.rom-inn .lenke { padding-left: 0; }
+.rom-felt { text-transform: uppercase; letter-spacing: .14em; }
+.rom-merke { width: 72px; height: 72px; margin: 0 auto; }
+.chip[aria-pressed="false"] .x { background: rgba(58, 42, 110, .1); }
+.chip[aria-pressed="false"] .merke { background: rgba(58, 42, 110, .1); }
+/* Knappen fylles mens nedtellingen går, så det er tydelig at prisen kommer av seg selv */
+.teller-ned { position: relative; overflow: hidden; }
+.teller-ned::after { content: ""; position: absolute; inset: auto 0 0 0; height: 6px; background: #6b3d00; opacity: .45; transform-origin: left; animation: ned 2.5s linear forwards; }
+@keyframes ned { from { transform: scaleX(0) } }
+.levert i { font-style: normal; }
+@media (max-width: 599px) { .rom-inn { grid-template-columns: 128px minmax(0, 1fr); } .rom-qr { width: 128px; height: 128px; } .rom-kode { font-size: 1.8rem; } }

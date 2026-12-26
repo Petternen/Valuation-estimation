@@ -9,13 +9,17 @@ import html as _html
 import json
 import random
 import re
+import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
 BASE = "https://www.prisjakt.no"
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+# Ærlig navn: skriptet skal ikke utgi seg for å være en vanlig nettleser. Avviser Prisjakt det,
+# er svaret en avtale med dem (docs/prisjakt-tilgang.md), ikke et annet navn her.
+UA = "price-dataset-bot/1.0"
+MAKS_AVVIST = 3  # så mange 403/429 på rad før vi slutter å spørre
 
 GRUPPER = {
     "Skjønnhet og hudpleie": {
@@ -68,15 +72,37 @@ STANDARD_AV = set(GRUPPER["Elektronikk og teknikk"])
 KATEGORIER = {s: n for g in GRUPPER.values() for s, n in g.items()}
 
 _cache = {}
+_avvist_paa_rad = 0
+_laas = threading.Lock()
+
+
+class Avvist(Exception):
+    """Prisjakt vil ikke svare på automatiske forespørsler (HTTP 403/429)."""
+
+
+def er_avvist():
+    return _avvist_paa_rad >= MAKS_AVVIST
 
 
 def _get(url, ttl=600):
     hit = _cache.get(url)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
+    global _avvist_paa_rad
+    if er_avvist():
+        raise Avvist("stoppet etter %d avvisninger på rad" % MAKS_AVVIST)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "nb-NO,nb;q=0.9"})
-    with urllib.request.urlopen(req, timeout=25) as r:
-        html = r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            html = r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        if e.code not in (403, 429):
+            raise
+        with _laas:
+            _avvist_paa_rad += 1
+        raise Avvist("HTTP %d" % e.code) from e
+    with _laas:
+        _avvist_paa_rad = 0
     _cache[url] = (time.time(), html)
     return html
 
