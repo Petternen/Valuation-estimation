@@ -95,7 +95,8 @@ Prisene hentes én gang i døgnet og når noe i `app/` eller `scraper/` endres p
 Du kan også kjøre **Actions → Publiser til GitHub Pages → Run workflow** for nye priser med en gang.
 Planen er kl. 05:17 vintertid, men GitHub utsetter ofte planlagte kjøringer. I desember 2026 startet de for det meste mellom kl. 11 og 22.
 Hvis hentingen feiler, publiseres forrige datasett, og kategorier som feiler beholder gårsdagens varer.
-Da blir kjøringen rød, og GitHub-saken «Prisene oppdateres ikke» åpnes med årsaken. Den lukkes av seg selv når prisene er tilbake.
+Da åpnes GitHub-saken «Prisene oppdateres ikke» med årsaken. Den lukkes av seg selv når prisene er tilbake.
+Kjøringen blir rød når en årsak er ny eller ukjent. Er den allerede meldt i saken, blir kjøringen grønn med en advarsel.
 GitHub stopper planlagte kjøringer i repoer uten aktivitet på 60 dager. Da må workflowen slås på igjen under Actions.
 
 ## Utvikling

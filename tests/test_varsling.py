@@ -68,6 +68,29 @@ class Varsel(unittest.TestCase):
         kode, kall = self.kjor("true", [{"number": 7, "title": varsle.TITTEL}])
         self.assertEqual((kode, len(kall), kall[0][0]), (1, 1, ("-X", "PATCH", "repos/o/r/issues/7")))
 
+    def sak(self, *arsaker):
+        return [{"number": 7, "title": varsle.TITTEL, "body": varsle.tekst(",".join(arsaker), "før", "https://gammel")}]
+
+    def test_kjent_arsak_gir_groenn_kjoring_men_saken_oppdateres(self):
+        kode, kall = self.kjor("true", self.sak("avvist"), "avvist")
+        self.assertEqual((kode, kall[0][0]), (0, ("-X", "PATCH", "repos/o/r/issues/7")))
+        self.assertIn("https://kjoring", kall[0][1]["body"])
+        self.assertEqual(self.kjor("true", self.sak("avvist", "kassalapp"), "avvist")[0], 0)
+
+    def test_ny_arsak_i_tillegg_til_en_kjent_gir_roed_kjoring(self):
+        self.assertEqual(self.kjor("true", self.sak("avvist"), "avvist,kassalapp")[0], 1)
+        self.assertEqual(self.kjor("true", self.sak("avvist"), "for-faa")[0], 1)
+
+    def test_ukjent_feil_er_alltid_roed(self):
+        self.assertEqual(self.kjor("true", self.sak(""), "")[0], 1)
+
+    def test_roed_naar_saken_ikke_kan_leses(self):
+        def gh(*args, **felt):
+            raise varsle.subprocess.CalledProcessError(1, "gh", stderr="HTTP 500")
+        miljo = {"GITHUB_REPOSITORY": "o/r", "FEILET": "true", "ARSAK": "avvist"}
+        with mock.patch.dict(os.environ, miljo), redirect_stdout(io.StringIO()):
+            self.assertEqual(varsle.main(gh), 1)
+
     def test_lukkes_naar_prisene_er_tilbake(self):
         kode, kall = self.kjor("false", [{"number": 7, "title": varsle.TITTEL}])
         self.assertEqual((kode, kall[0][1]), (0, {"state": "closed"}))

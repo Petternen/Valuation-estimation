@@ -86,7 +86,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-      # Appen er publisert med forrige datasett. Si fra: én åpen sak (oppdateres, ikke én per dag) og rød kjøring.
+      # Appen er publisert med forrige datasett. Si fra: én åpen sak (oppdateres, ikke én per dag), og rød kjøring når årsaken er ny.
       # Saken lukkes av seg selv når prisene kommer tilbake.
       - name: Varsle når prisene ikke ble fornyet
         env:
