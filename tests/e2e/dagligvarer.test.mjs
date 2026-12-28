@@ -30,6 +30,21 @@ test('dagligvare: riktige vilkår før gjetting og nøyaktig pris i fasiten', as
   assert.deepEqual(page.errors, []);
 });
 
+test('kategorier med priser over 14 dager trekkes sjeldnere, men er fortsatt med', async () => {
+  const dager = n => new Date(Date.now() - n * 864e5).toISOString();
+  const vare = (id, kategori, hentet) => ({ ...VARE, id, kategori, hentet });
+  const d = { ...data, grupper: { G: { ny: 'Ny', gammel: 'Gammel' } }, produkter: [vare('k1', 'ny', dager(1)), vare('k2', 'gammel', dager(20))] };
+  // Vekt 1 mot 1/3: grensen går ved 0,75. Uten vekting ville 0,6 gitt den gamle.
+  for (const [tall, id] of [[0.6, 'k1'], [0.9, 'k2']]) {
+    const page = await newPage(base, { data: d });
+    await leggTil(page, 'Kari');
+    await page.evaluate(t => { Math.random = () => t; }, tall);
+    await page.click('[data-act=start]');
+    await page.waitForSelector('#gjett-inp');
+    assert.equal(await page.evaluate(() => window.__prisgjett.S.runder[0].prod.id), id);
+  }
+});
+
 test('bare kilden som står stille, får varsel om gamle priser', async () => {
   const page = await newPage(base, { data });
   const info = await page.textContent('.melding.advarsel');

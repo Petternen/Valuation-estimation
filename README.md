@@ -14,7 +14,7 @@ Etter første åpning virker appen også uten nett. Da brukes prisene den hentet
 
 ## Slik spiller dere
 1. **Hvem spiller?** Skriv navn og trykk `Enter`. Faste spillere huskes på enheten. Huk av **Gjest** for folk som ikke skal med i topplisten.
-2. Velg **kategorier** (88 i 9 grupper) og **antall runder** (standard 1, kan utvides underveis).
+2. Velg **kategorier** (91 i 9 grupper) og **antall runder** (standard 1, kan utvides underveis).
    Gruppene er Skjønnhet og hudpleie, Mote og tilbehør, Hjem og kjøkken, Interiør og hobby, Sport og friluft, Hage, barn og fritid, Personlig pleie, Dagligvarer og Elektronikk og teknikk.
    **Elektronikk og teknikk** (mobil, TV, hodetelefoner, droner, 3D-printere osv.) er ikke valgt som standard. Trykk på kategoriene eller **Velg alle** for å ta dem med.
 3. Hver spiller skriver inn sitt gjett etter tur. Tallene er skjult som standard («Ikke la de andre se skjermen»). Øyet viser dem.
@@ -50,11 +50,12 @@ De fem siste er hentet fra [Hallmark](https://github.com/Nutlope/hallmark) (MIT-
 - Koden ligger i `app/rom.js` (forbindelsen) og `app/app.js` (spillet). `app/bibliotek/` har PeerJS 1.5.5 og qrcode-generator 2.0.4 (begge MIT), som bare lastes når et rom brukes.
 
 ## Dagligvarer (Kassalapp)
-Gruppen **Dagligvarer** har 12 kategorier med ca. 120 varer fra Meny, SPAR og Oda, hentet én gang i døgnet fra [Kassalapp sitt API](https://kassal.app/api).
+Gruppen **Dagligvarer** har 15 kategorier med opptil 25 varer i hver fra Meny, SPAR og Oda, hentet én gang i døgnet fra [Kassalapp sitt API](https://kassal.app/api).
 
 **Slå på (én gang):** lag en gratis nøkkel på kassal.app/api, og legg den i repoet under **Settings → Secrets and variables → Actions** med navnet `KASSALAPP_NOKKEL`. Kjør så **Actions → Publiser til GitHub Pages → Run workflow**. Uten nøkkelen vises ikke gruppen.
 
 - **Prisen** er vanlig pris i nettbutikken inkl. mva, uten frakt, pant og medlemsrabatt. Den må være sjekket de siste 3 dagene og lik det varen vanligvis koster.
+- **Gamle priser:** kategorier der alle prisene er over 14 dager gamle, trekkes en tredel så ofte. Det gjelder også Prisjakt.
 - **Utelatt:** varer uten mengde i navnet (ofte kilopris), løsvekt, legemidler, alkohol, tobakk og energidrikk.
 - **Vilkår** ([kassal.app/api/faq](https://kassal.app/api/faq)): gratis bare så lenge spillet ikke tjener penger og ikke brukes internt i en bedrift. Ellers koster det 750 kr/md. ekskl. mva. Prishistorikk og rå-uttrekk skal ikke publiseres.
 - **Bildene** lenkes direkte fra butikkjedene. Kassalapp eier dem ikke og gir ingen bruksrett, så bruken er på eget ansvar.

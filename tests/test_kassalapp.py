@@ -60,6 +60,19 @@ class Utvalg(unittest.TestCase):
         v = self.til("dagligvare-drikke", name="Pærebrus 0,5l", brand="Oskar Sylte", deposit=2, category=[{"name": "Drikke"}, {"name": "Brus"}])
         self.assertEqual((v["navn"], v["tilbud"]["pant"], v["totalpris"]), ("Oskar Sylte Pærebrus 0,5l", 2, 56.9))
 
+    def test_ett_avvist_sok_feller_ikke_kategorien_og_pausen_varierer(self):
+        def hent(category, **_):
+            if category == "Bleier":
+                raise urllib.error.HTTPError("https://x", 422, "Unprocessable", {}, io.BytesIO())
+            return [vare(id=category, ean=category, name="Grøt 200 g", category=[{"name": "Barneprodukter"}],
+                         price_history=[{"price": 56.9, "date": datetime.now(timezone.utc).isoformat()}])]
+        with mock.patch.object(kassalapp, "_hent", side_effect=hent), mock.patch.object(kassalapp.time, "sleep") as sov, \
+                mock.patch.object(kassalapp, "MAKS_KALL", 99), redirect_stderr(io.StringIO()):
+            self.assertEqual(len(kassalapp.hent_kategori("dagligvare-barn", 25)), 3)
+        pauser = [k.args[0] for k in sov.call_args_list]
+        self.assertTrue(all(1.1 <= p <= 2.5 for p in pauser))
+        self.assertGreater(len(set(pauser)), 1)
+
     def test_feil_nokkel_stopper_med_en_gang(self):
         feil = urllib.error.HTTPError("https://x", 401, "Unauthorized", {}, io.BytesIO())
         with mock.patch("urllib.request.urlopen", side_effect=feil) as apne, self.assertRaises(kassalapp.FeilNokkel):

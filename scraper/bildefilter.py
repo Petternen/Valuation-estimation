@@ -53,6 +53,7 @@ KATEGORI_EN = {
     "dagligvare-palegg": "a packaged breakfast food", "dagligvare-meieri": "a dairy product", "dagligvare-bakervarer": "packaged bread",
     "dagligvare-middag": "a packaged meal", "dagligvare-kaffe": "a package of coffee", "dagligvare-drikke": "a bottled drink",
     "dagligvare-snacks": "a bag of snacks", "dagligvare-is": "a packaged dessert", "dagligvare-renhold": "a cleaning product",
+    "dagligvare-frukt-gront": "packaged fruit or vegetables", "dagligvare-barn": "a packaged baby product", "dagligvare-dyr": "a package of pet food",
 }
 
 GOD = [

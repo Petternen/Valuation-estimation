@@ -120,6 +120,7 @@ def main():
     ap.add_argument("--ut", default=STANDARD_UT)
     ap.add_argument("--kategorier", help="kommaseparert liste med slugs (standard: alle)")
     ap.add_argument("--per-kategori", type=int, default=10)
+    ap.add_argument("--per-dagligvare", type=int, default=25, help="varer per dagligvarekategori")
     ap.add_argument("--forsok", type=int, default=20, help="maks varer å prøve per kategori")
     ap.add_argument("--trader", type=int, default=4, help="parallelle kategorier")
     ap.add_argument("--pause", type=float, default=0.4, help="sekunder mellom forespørsler per tråd")
@@ -145,7 +146,7 @@ def main():
         except (ValueError, OSError, KeyError) as e:
             logg(f"Kunne ikke lese forrige datasett ({e}) – fortsetter uten")
 
-    logg(f"Henter {len(slugs)} kategorier, {a.per_kategori} varer i hver …")
+    logg(f"Henter {len(slugs)} kategorier, {a.per_kategori} varer i hver ({a.per_dagligvare} for dagligvarer) …")
     start = time.time()
     naa = datetime.now(timezone.utc).isoformat(timespec="seconds")
     kilder, arsaker, resultat = dict(forrige_kilder), [], {}
@@ -171,11 +172,11 @@ def main():
             arsaker.append("kassalapp")  # vi har hatt dagligvarer, så nøkkelen er blitt borte
     elif fra_kassalapp:
         try:
-            svar = kassalapp.hent_alle(fra_kassalapp, a.per_kategori)
+            svar = kassalapp.hent_alle(fra_kassalapp, a.per_dagligvare)
         except kassalapp.FeilNokkel as e:
             logg(f"Dagligvarer: nøkkelen ble ikke godtatt ({e}).")
             svar = {}
-        if sum(map(len, svar.values())) < a.per_kategori * len(fra_kassalapp) / 2:
+        if sum(map(len, svar.values())) < a.per_dagligvare * len(fra_kassalapp) / 3:  # små kategorier har ikke 25 som passer
             logg("For få ferske dagligvarer – beholder de forrige.")
             arsaker.append("kassalapp")
         else:
@@ -183,7 +184,8 @@ def main():
             kilder["kassalapp"] = naa
 
     if not a.uten_bildefilter:
-        rydd_bilder([p for liste in resultat.values() for p in liste])
+        # Ett bilde beholdes uansett, så det er ingenting å velge mellom (gjelder alle dagligvarene)
+        rydd_bilder([p for liste in resultat.values() for p in liste if len(p["bilder"]) > 1])
 
     produkter, ferske, beholdt = [], 0, []
     for slug in KATEGORIER:  # fast rekkefølge
