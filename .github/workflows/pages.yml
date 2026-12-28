@@ -78,7 +78,7 @@ jobs:
         env:
           HF_HUB_DISABLE_TELEMETRY: '1'
           KASSALAPP_NOKKEL: ${{ secrets.KASSALAPP_NOKKEL }}   # dagligvarene. Mangler den, hoppes de over
-        run: python3 scraper/bygg_data.py --per-kategori 10 --trader 4
+        run: python3 scraper/bygg_data.py --per-kategori 10
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -5,6 +5,7 @@ import sys
 import unittest
 import urllib.error
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scraper"))
@@ -17,6 +18,8 @@ class Avvisning(unittest.TestCase):
     def setUp(self):
         prisjakt._avvist_paa_rad = 0
         prisjakt._cache.clear()
+        prisjakt._har_svart = True
+        self.addCleanup(setattr, prisjakt, "_har_svart", False)
         self.addCleanup(setattr, prisjakt, "_avvist_paa_rad", 0)
 
     def test_slutter_aa_sporre_etter_tre_403(self):
@@ -27,6 +30,15 @@ class Avvisning(unittest.TestCase):
                     prisjakt._get("https://x/%d" % i)
         self.assertEqual(apne.call_count, prisjakt.MAKS_AVVIST)
         self.assertTrue(prisjakt.er_avvist())
+
+    def test_ett_nei_holder_naar_de_ikke_har_svart_foer(self):
+        prisjakt._har_svart = False
+        feil = urllib.error.HTTPError("https://x", 403, "Forbidden", {}, io.BytesIO())
+        with mock.patch("urllib.request.urlopen", side_effect=feil) as apne:
+            for i in range(5):
+                with self.assertRaises(prisjakt.Avvist):
+                    prisjakt._get("https://x/%d" % i)
+        self.assertEqual(apne.call_count, 1)
 
     def test_andre_feil_teller_ikke_som_avvisning(self):
         feil = urllib.error.HTTPError("https://x", 404, "Not Found", {}, io.BytesIO())
@@ -45,6 +57,18 @@ class Avvisning(unittest.TestCase):
         with mock.patch.object(prisjakt, "hent_produktliste", return_value=[{"id": 0, "navn": "a"}, {"id": 1, "navn": "b"}]), \
                 mock.patch.object(prisjakt, "hent_produkt", side_effect=produkt), mock.patch.object(bygg_data.random, "shuffle"):
             self.assertEqual(bygg_data.hent_kategori("lego", 10, 20, 0), ("lego", []))
+
+
+class SkaansomHenting(unittest.TestCase):
+    NAA = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
+
+    def test_halvparten_med_de_eldste_foerst(self):
+        forrige = {"a": [{"hentet": "2026-12-27T10:00:00"}], "b": [{"hentet": "2026-12-22T10:00:00"}], "c": [{"hentet": "2026-12-26T10:00:00"}]}
+        self.assertEqual(bygg_data.skaansomt_utvalg(["a", "b", "c", "d"], forrige, "2026-12-27T11:00:00+00:00", self.NAA), ["d", "b"])
+
+    def test_ingen_ny_henting_samme_dag(self):
+        self.assertEqual(bygg_data.skaansomt_utvalg(["a"], {}, "2026-12-28T06:00:00+00:00", self.NAA), [])
+        self.assertEqual(bygg_data.skaansomt_utvalg(["a"], {}, None, self.NAA), ["a"])
 
 
 class Varsel(unittest.TestCase):

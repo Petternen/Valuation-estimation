@@ -84,14 +84,14 @@ class ToKilder(unittest.TestCase):
     """Svikter én kilde, skal den andre fornyes, og alderen på hver av dem være riktig."""
     GAMMEL = "2026-12-22T12:00:00+00:00"
 
-    def kjor(self, nokkel="n", dagligvarer=True, prisjakt_ok=False, forrige_dagligvarer=False):
+    def kjor(self, nokkel="n", dagligvarer=True, prisjakt_ok=False, forrige_dagligvarer=False, sist=GAMMEL):
         def pj(slug, antall, forsok, pause):
             return slug, [{"id": i, "kategori": slug, "bilder": []} for i in range(antall)] if prisjakt_ok else []
         with tempfile.TemporaryDirectory() as mappe:
             ut, gho = os.path.join(mappe, "p.json"), os.path.join(mappe, "gho")
             gamle = [{"id": 99, "kategori": "lego"}] + ([{"id": "k9", "kategori": "dagligvare-ost"}] if forrige_dagligvarer else [])
             with open(ut, "w", encoding="utf-8") as f:
-                json.dump({"generert": self.GAMMEL, "produkter": gamle}, f)
+                json.dump({"generert": sist, "produkter": gamle}, f)
             svar = {s: [{"id": "k%d" % i, "kategori": s, "bilder": []} for i in range(10 if dagligvarer else 0)] for s in kassalapp.KATEGORIER}
             with mock.patch.dict(os.environ, {"KASSALAPP_NOKKEL": nokkel, "GITHUB_OUTPUT": gho}), \
                     mock.patch.object(bygg_data, "hent_kategori", side_effect=pj), mock.patch.object(kassalapp, "hent_alle", return_value=svar), \
@@ -111,6 +111,11 @@ class ToKilder(unittest.TestCase):
         self.assertEqual(d["kilder"]["prisjakt"], self.GAMMEL)
         self.assertGreater(d["kilder"]["kassalapp"], self.GAMMEL)
         self.assertEqual([p["id"] for p in d["produkter"] if p["kategori"] == "lego"], [99])
+
+    def test_nylig_hentet_uten_nokkel_er_ingen_feil(self):
+        nylig = datetime.now(timezone.utc).isoformat()
+        kode, arsak, d = self.kjor(nokkel="", sist=nylig)
+        self.assertEqual((kode, arsak, d["generert"]), (0, "", nylig))
 
     def test_begge_nede_skriver_ikke(self):
         kode, arsak, d = self.kjor(dagligvarer=False)

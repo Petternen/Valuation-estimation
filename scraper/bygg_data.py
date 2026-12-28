@@ -19,7 +19,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bildefilter  # noqa: E402
@@ -40,6 +40,7 @@ def _grupper():
 
 GRUPPER = _grupper()
 KATEGORIER = {s: n for g in GRUPPER.values() for s, n in g.items()}
+HVILETID = timedelta(hours=18)  # minste tid mellom to hentinger fra Prisjakt
 STANDARD_UT = os.path.join(ROT, "app", "data", "produkter.json")
 
 
@@ -61,6 +62,7 @@ def hent_kategori(slug, antall, forsok, pause):
     except Exception as e:  # nettverk, 404 osv.
         logg(f"  {slug}: produktlisten feilet ({e})")
         return slug, []
+    time.sleep(pause)
     random.shuffle(liste)
     ut = []
     for p in liste[:forsok]:
@@ -78,6 +80,19 @@ def hent_kategori(slug, antall, forsok, pause):
             ut.append(prisjakt.ferdig(res, slug, p["navn"]))
     logg(f"  {slug}: {len(ut)} varer (av {len(liste)} i listen)")
     return slug, ut
+
+
+def skaansomt_utvalg(slugs, forrige, sist, naa=None):
+    """Kategoriene vi spør Prisjakt om nå: halvparten, de eldste først. Ingen hvis vi nettopp har hentet.
+
+    Hver kategori fornyes da annenhver dag, og en publisering av ny kode gir ikke en ekstra henting."""
+    try:
+        if (naa or datetime.now(timezone.utc)) - datetime.fromisoformat(sist) < HVILETID:
+            return []
+    except (TypeError, ValueError):
+        pass  # aldri hentet
+    alder = {s: min((p.get("hentet") or "" for p in forrige.get(s, [])), default="") for s in slugs}
+    return sorted(slugs, key=alder.get)[:(len(slugs) + 1) // 2]
 
 
 def rydd_bilder(produkter, trader=8):
@@ -122,8 +137,8 @@ def main():
     ap.add_argument("--per-kategori", type=int, default=10)
     ap.add_argument("--per-dagligvare", type=int, default=25, help="varer per dagligvarekategori")
     ap.add_argument("--forsok", type=int, default=20, help="maks varer å prøve per kategori")
-    ap.add_argument("--trader", type=int, default=4, help="parallelle kategorier")
-    ap.add_argument("--pause", type=float, default=0.4, help="sekunder mellom forespørsler per tråd")
+    ap.add_argument("--trader", type=int, default=1, help="parallelle kategorier hos Prisjakt")
+    ap.add_argument("--pause", type=float, default=1.5, help="sekunder mellom forespørsler per tråd")
     ap.add_argument("--min-varer", type=int, default=50, help="avbryt uten å skrive hvis færre totalt")
     ap.add_argument("--behold-fra", default=None, help="forrige datasett (standard: --ut hvis den finnes)")
     ap.add_argument("--uten-bildefilter", action="store_true", help="hopp over bildemodellen (bare for rask testing)")
@@ -152,6 +167,9 @@ def main():
     kilder, arsaker, resultat = dict(forrige_kilder), [], {}
 
     fra_prisjakt = [s for s in slugs if s in prisjakt.KATEGORIER]
+    if fra_prisjakt and not a.kategorier:
+        fra_prisjakt = skaansomt_utvalg(fra_prisjakt, forrige, forrige_kilder.get("prisjakt"))
+        logg(f"Prisjakt: henter {len(fra_prisjakt)} kategorier i denne kjøringen.")
     if fra_prisjakt:
         with ThreadPoolExecutor(max_workers=max(1, a.trader)) as ex:
             svar = dict(ex.map(lambda s: hent_kategori(s, a.per_kategori, a.forsok, a.pause), fra_prisjakt))
@@ -199,6 +217,9 @@ def main():
     logg(f"Ferdig på {time.time() - start:.0f} s: {ferske} ferske varer, beholdt {len(beholdt)} kategorier fra forrige datasett"
          + (f" ({', '.join(beholdt)})" if beholdt else ""))
     if not ferske:
+        if not arsaker and forrige:
+            logg("Ingen kilder skulle fornyes nå – beholder datasettet.")
+            return 0
         meld_arsak(",".join(arsaker))
         logg("Ingen ferske varer – skriver ikke nytt datasett.")
         return 2
