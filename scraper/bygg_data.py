@@ -196,9 +196,8 @@ def main():
 
     logg(f"Ferdig på {time.time() - start:.0f} s: {ferske} ferske varer, beholdt {len(beholdt)} kategorier fra forrige datasett"
          + (f" ({', '.join(beholdt)})" if beholdt else ""))
-    if arsaker:
-        meld_arsak(",".join(arsaker))
     if not ferske:
+        meld_arsak(",".join(arsaker))
         logg("Ingen ferske varer – skriver ikke nytt datasett.")
         return 2
 
@@ -218,6 +217,9 @@ def main():
     os.replace(tmp, a.ut)
     os.chmod(a.ut, 0o644)
     logg(f"Skrev {len(produkter)} varer til {a.ut}")
+    # Meldes sist: krasjer noe før dette, er årsaken ukjent, og varselet blir rødt
+    if arsaker:
+        meld_arsak(",".join(arsaker))
     return 0
 
 
