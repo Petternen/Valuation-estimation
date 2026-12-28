@@ -15,6 +15,8 @@
 
 Kassalapp er kontrollert mot API-et og vilkårene. For Prisjakt og Adtraction er opplysningene bare lest gjennom søketreff, så kontroller dem først. Felter for frakt, lagerstatus og bilder er ikke bekreftet for dem.
 
+En tredje vei er å spørre butikkene direkte, se [nettbutikker-foresporsel.md](nettbutikker-foresporsel.md).
+
 ## Neste steg
 1. Send søknaden under til Prisjakt.
 2. Når dere får nøkkel og dokumentasjon: legg nøkkelen som **Settings → Secrets → Actions** i repoet, aldri i koden.

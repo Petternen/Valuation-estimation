@@ -239,6 +239,14 @@
   }
 
   // ---------- Spill ----------
+  const GAMMEL_PRIS = 14 * 864e5;
+  /** Trekker en kategori. De som bare har varer med pris eldre enn 14 dager, trekkes en tredel så ofte. */
+  function velgKategori(kandidater) {
+    const vekt = kandidater.map(l => l.every(p => Date.now() - Date.parse(p.hentet) > GAMMEL_PRIS) ? 1 / 3 : 1);
+    let r = Math.random() * vekt.reduce((a, b) => a + b, 0);
+    return kandidater.find((_, i) => (r -= vekt[i]) < 0) || kandidater.at(-1);
+  }
+
   function velgProdukt(kategorier, utelat) {
     const brukt = new Set(lager.hent('brukt', []));
     const fra = filter => kategorier.map(k => (PER_KAT[k] || []).filter(filter)).filter(l => l.length);
@@ -249,8 +257,8 @@
       kandidater = fra(p => !utelat.has(p.id));
     }
     if (!kandidater.length) return null;
-    const p = tilfeldig(tilfeldig(kandidater)); // først kategori, så vare – store kategorier dominerer ikke
-    lager.sett('brukt', [...lager.hent('brukt', []), p.id].slice(-800));
+    const p = tilfeldig(velgKategori(kandidater)); // først kategori, så vare – store kategorier dominerer ikke
+    lager.sett('brukt', [...lager.hent('brukt', []), p.id].slice(-1500));
     return p;
   }
 

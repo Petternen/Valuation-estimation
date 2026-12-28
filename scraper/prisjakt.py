@@ -19,7 +19,7 @@ BASE = "https://www.prisjakt.no"
 # Ærlig navn: skriptet skal ikke utgi seg for å være en vanlig nettleser. Avviser Prisjakt det,
 # er svaret en avtale med dem (docs/prisjakt-tilgang.md), ikke et annet navn her.
 UA = "price-dataset-bot/1.0"
-MAKS_AVVIST = 3  # så mange 403/429 på rad før vi slutter å spørre
+MAKS_AVVIST = 3  # så mange 403/429 på rad før vi slutter å spørre. Er det første svaret et nei, holder ett
 
 GRUPPER = {
     "Skjønnhet og hudpleie": {
@@ -72,6 +72,7 @@ STANDARD_AV = set(GRUPPER["Elektronikk og teknikk"])
 KATEGORIER = {s: n for g in GRUPPER.values() for s, n in g.items()}
 
 _cache = {}
+_har_svart = False  # har de gitt oss minst én side i denne kjøringen?
 _avvist_paa_rad = 0
 _laas = threading.Lock()
 
@@ -81,16 +82,16 @@ class Avvist(Exception):
 
 
 def er_avvist():
-    return _avvist_paa_rad >= MAKS_AVVIST
+    return _avvist_paa_rad >= (MAKS_AVVIST if _har_svart else 1)
 
 
 def _get(url, ttl=600):
     hit = _cache.get(url)
     if hit and time.time() - hit[0] < ttl:
         return hit[1]
-    global _avvist_paa_rad
+    global _avvist_paa_rad, _har_svart
     if er_avvist():
-        raise Avvist("stoppet etter %d avvisninger på rad" % MAKS_AVVIST)
+        raise Avvist("ikke spurt, fordi de avviser oss")
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "nb-NO,nb;q=0.9"})
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
@@ -102,7 +103,7 @@ def _get(url, ttl=600):
             _avvist_paa_rad += 1
         raise Avvist("HTTP %d" % e.code) from e
     with _laas:
-        _avvist_paa_rad = 0
+        _avvist_paa_rad, _har_svart = 0, True
     _cache[url] = (time.time(), html)
     return html
 

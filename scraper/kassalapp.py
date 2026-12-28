@@ -27,7 +27,7 @@ BUTIKKER = ("MENY_NO", "SPAR_NO", "ODA_NO")
 MAKS_ALDER = timedelta(days=3)   # varer som går ut av sortimentet blir liggende med siste kjente pris
 MIN_PRIS = 15
 MAKS_KALL = 8                    # per kategori
-PAUSE = 1.1                      # sekunder mellom kall: under 60 i minuttet
+PAUSE = (1.1, 2.5)               # tilfeldig antall sekunder mellom kall. Minst 1,1 holder oss under 60 i minuttet
 
 # slug: (visningsnavn, søk mot Kassalapps kategorinavn, øverste kategori varen må ligge i)
 KATEGORIER_API = {
@@ -42,6 +42,9 @@ KATEGORIER_API = {
     "dagligvare-drikke": ("Brus og juice", ("Brus", "Juice", "Saft"), {"Drikke", "Drikkevarer"}),
     "dagligvare-snacks": ("Snacks og godteri", ("Sjokolade", "Godteri", "Snacks", "Nøtter"), {"Snacks & godteri", "Snacks/Godteri"}),
     "dagligvare-is": ("Is og dessert", ("Dessertis", "Småis", "Smådesserter", "Dessertsauser"), {"Dessert"}),
+    "dagligvare-frukt-gront": ("Frukt og grønt", ("Frukt", "Grønnsaker", "Bær", "Poteter"), {"Frukt & grønt", "Frukt/Grønt"}),
+    "dagligvare-barn": ("Barneprodukter", ("Bleier", "Barnemat", "Barnegrøt", "Babypleie"), {"Barneprodukter", "Barn"}),
+    "dagligvare-dyr": ("Dyremat", ("Kattemat", "Hundemat", "Fuglemat"), {"Dyr", "Dyreprodukter"}),
     "dagligvare-renhold": ("Vask og renhold", ("Klesvask", "Renhold", "Poser"), {"Hus & hjem", "Hus/Hjem Artikler"}),
 }
 KATEGORIER = {s: v[0] for s, v in KATEGORIER_API.items()}
@@ -136,8 +139,14 @@ def hent_kategori(slug, antall, pause=PAUSE):
     random.shuffle(kall)
     funnet, bolker = set(), []
     for sok, butikk in kall[:MAKS_KALL]:
-        rader = _hent(category=sok, store=butikk, size=100, unique=1, exclude_without_ean=1)
-        time.sleep(pause)
+        try:
+            rader = _hent(category=sok, store=butikk, size=100, unique=1, exclude_without_ean=1)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                raise
+            print("  %s: søket «%s» feilet (HTTP %d)" % (slug, sok, e.code), file=sys.stderr, flush=True)
+            rader = []  # ett dårlig søk skal ikke felle hele kategorien
+        time.sleep(random.uniform(*pause))
         bolk = []
         for p in rader:
             vare = til_vare(p, slug)

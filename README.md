@@ -14,7 +14,7 @@ Etter første åpning virker appen også uten nett. Da brukes prisene den hentet
 
 ## Slik spiller dere
 1. **Hvem spiller?** Skriv navn og trykk `Enter`. Faste spillere huskes på enheten. Huk av **Gjest** for folk som ikke skal med i topplisten.
-2. Velg **kategorier** (88 i 9 grupper) og **antall runder** (standard 1, kan utvides underveis).
+2. Velg **kategorier** (91 i 9 grupper) og **antall runder** (standard 1, kan utvides underveis).
    Gruppene er Skjønnhet og hudpleie, Mote og tilbehør, Hjem og kjøkken, Interiør og hobby, Sport og friluft, Hage, barn og fritid, Personlig pleie, Dagligvarer og Elektronikk og teknikk.
    **Elektronikk og teknikk** (mobil, TV, hodetelefoner, droner, 3D-printere osv.) er ikke valgt som standard. Trykk på kategoriene eller **Velg alle** for å ta dem med.
 3. Hver spiller skriver inn sitt gjett etter tur. Tallene er skjult som standard («Ikke la de andre se skjermen»). Øyet viser dem.
@@ -50,11 +50,12 @@ De fem siste er hentet fra [Hallmark](https://github.com/Nutlope/hallmark) (MIT-
 - Koden ligger i `app/rom.js` (forbindelsen) og `app/app.js` (spillet). `app/bibliotek/` har PeerJS 1.5.5 og qrcode-generator 2.0.4 (begge MIT), som bare lastes når et rom brukes.
 
 ## Dagligvarer (Kassalapp)
-Gruppen **Dagligvarer** har 12 kategorier med ca. 120 varer fra Meny, SPAR og Oda, hentet én gang i døgnet fra [Kassalapp sitt API](https://kassal.app/api).
+Gruppen **Dagligvarer** har 15 kategorier med opptil 25 varer i hver fra Meny, SPAR og Oda, hentet én gang i døgnet fra [Kassalapp sitt API](https://kassal.app/api).
 
 **Slå på (én gang):** lag en gratis nøkkel på kassal.app/api, og legg den i repoet under **Settings → Secrets and variables → Actions** med navnet `KASSALAPP_NOKKEL`. Kjør så **Actions → Publiser til GitHub Pages → Run workflow**. Uten nøkkelen vises ikke gruppen.
 
 - **Prisen** er vanlig pris i nettbutikken inkl. mva, uten frakt, pant og medlemsrabatt. Den må være sjekket de siste 3 dagene og lik det varen vanligvis koster.
+- **Gamle priser:** kategorier der alle prisene er over 14 dager gamle, trekkes en tredel så ofte. Det gjelder også Prisjakt.
 - **Utelatt:** varer uten mengde i navnet (ofte kilopris), løsvekt, legemidler, alkohol, tobakk og energidrikk.
 - **Vilkår** ([kassal.app/api/faq](https://kassal.app/api/faq)): gratis bare så lenge spillet ikke tjener penger og ikke brukes internt i en bedrift. Ellers koster det 750 kr/md. ekskl. mva. Prishistorikk og rå-uttrekk skal ikke publiseres.
 - **Bildene** lenkes direkte fra butikkjedene. Kassalapp eier dem ikke og gir ingen bruksrett, så bruken er på eget ansvar.
@@ -70,7 +71,7 @@ Gruppen **Dagligvarer** har 12 kategorier med ca. 120 varer fra Meny, SPAR og Od
 ## Mobil/nettbrett sammenlignet med PC-versjonen
 | | PC-versjonen | Mobil og nettbrett |
 |---|---|---|
-| Priser | Hentes live fra Prisjakt for hver runde | Hentes fra Prisjakt én gang i døgnet (ca. 750 varer), med tidspunkt per vare |
+| Priser | Hentes live fra Prisjakt for hver runde | Halvparten av kategoriene fornyes fra Prisjakt hver dag (ca. 750 varer totalt), med tidspunkt per vare |
 | Utvalgsregler | Ny, på lager, ordinær pris, tilbud ⅓ opp fra billigste, inkl. frakt og mva | Samme |
 | Spillere | Faste brukere (felles database) + gjester | Faste spillere per enhet + gjester |
 | Statistikk | Toppliste og historikk på serveren | Toppliste og historikk på enheten |
@@ -91,8 +92,9 @@ Gruppen **Dagligvarer** har 12 kategorier med ca. 120 varer fra Meny, SPAR og Od
 1. Repo → **Settings → Pages → Source: GitHub Actions**.
 2. Merge til `main`. Workflowen `.github/workflows/pages.yml` henter ferske priser og publiserer mappen `app/`.
 
-Prisene hentes én gang i døgnet og når noe i `app/` eller `scraper/` endres på `main`.
-Du kan også kjøre **Actions → Publiser til GitHub Pages → Run workflow** for nye priser med en gang.
+Prisene hentes én gang i døgnet. Endres noe i `app/` eller `scraper/` på `main`, publiseres appen på nytt og dagligvarene hentes igjen.
+Prisjakt belastes minst mulig: halvparten av kategoriene per dag (de eldste først), én side om gangen med 1,5 sekunders pause, og minst 18 timer mellom hver henting.
+Du kan også kjøre **Actions → Publiser til GitHub Pages → Run workflow** for ny publisering med en gang.
 Planen er kl. 05:17 vintertid, men GitHub utsetter ofte planlagte kjøringer. I desember 2026 startet de for det meste mellom kl. 11 og 22.
 Hvis hentingen feiler, publiseres forrige datasett, og kategorier som feiler beholder gårsdagens varer.
 Da åpnes GitHub-saken «Prisene oppdateres ikke» med årsaken. Den lukkes av seg selv når prisene er tilbake.
@@ -102,7 +104,7 @@ GitHub stopper planlagte kjøringer i repoer uten aktivitet på 60 dager. Da må
 ## Utvikling
 ```sh
 npm start                     # appen på http://localhost:8000
-npm run data                  # hent nye priser og rydd bildene (ca. 10 min, se under)
+npm run data                  # hent nye priser og rydd bildene (ca. 30 min, se under)
 # Bildefilteret trenger (én gang):
 #   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0 torchvision==0.29.2
 #   pip install -r scraper/krav-bildefilter.txt
@@ -122,6 +124,6 @@ npm test                      # Python-tester + nettlesertester (ca. 1 min)
 - **Tilbudsnavnet** («Tilbudet gjelder») renses for pris og kampanjetekst, som produktnavnet.
 
 ## Kjente begrensninger
-- **Prisjakt avviser automatisk henting (HTTP 403) siden 23. desember 2026**, så prisene er fra 22. desember til en avtale er på plass. Skriptet oppgir ærlig at det er et skript, og slutter å spørre etter tre avvisninger på rad. Se [docs/prisjakt-tilgang.md](docs/prisjakt-tilgang.md) for søknadsutkast og neste steg.
+- **Prisjakt avviser automatisk henting (HTTP 403) siden 23. desember 2026**, så prisene er fra 22. desember til en avtale er på plass. Skriptet oppgir ærlig at det er et skript, og slutter å spørre når det første svaret er et nei. Se [docs/prisjakt-tilgang.md](docs/prisjakt-tilgang.md) for søknadsutkast og neste steg.
 - Prisene er fra siste vellykkede henting. Tidspunktet står ved hver vare, og fasiten lenker til tilbudet og Prisjakt for å sjekke dagens pris.
 - Faste spillere og statistikk ligger i nettleseren på hver enhet og deles ikke mellom enheter.
